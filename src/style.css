@@ -688,6 +688,9 @@ button.card:hover { border-color: var(--or); }
   .acc-kpis { gap: 16px; } .acc-k { padding: 18px 20px; }
   .acc-cnom { min-width: 150px; }
 }
+.hm-li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-top: 1px solid var(--ligne); font-size: 14px; color: var(--muted); }
+.hm-li b { color: var(--texte); font-weight: 600; }
+.hm-li .linkbtn { min-height: 44px; flex: none; }
 @media (max-width: 380px) { .acc-big { font-size: 88px; } .acc-ot { font-size: 31px; } .acc-k-v { font-size: 34px; } }
 /* contraste (WCAG AA) : badges pas encore débloqués lisibles, puce de groupe en texte clair (la couleur du groupe reste sur la bordure) */
 .bdg.off { opacity: 1; }

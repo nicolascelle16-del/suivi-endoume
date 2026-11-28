@@ -99,7 +99,7 @@ Définit : `AUTH_ERR`, `loginView`, `renderTimer`, `softRender`
 Utilise : 00 (S) ; 01 (h) ; 02 (AV_DEF, avatarEditor) ; 10 (postePicker) ; 26 (showConf) ; 27 (render)
 Utilisé par : 04, 08, 09, 11, 19, 23, 26, 26b, 29
 
-### `13-page-equipe.js` — page équipe (113 lignes)
+### `13-page-equipe.js` — page équipe (125 lignes)
 Définit : `writeEquipe`, `equipeView`
 Utilise : 00 (GROUPS, S) ; 01 (fmtDate, groupOf, h, today) ; 04 (fcardData, fcardDraw, stable, watchAvatar) ; 06 (champView) ; 07 (analysesCard) ; 08 (voteLabel, votesCard) ; 15 (composCard) ; 20 (sel) ; 23 (votesOuverts) ; 27 (render)
 Utilisé par : 07, 08, 15, 22, 23, 23b

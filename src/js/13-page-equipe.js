@@ -32,6 +32,18 @@ function equipeView(g, asCoach) {
     const dt = h("input", { type: "date", id: "eq-hmd-" + g, value: today() });
     hm.append(h("div", { class: "row", style: "margin-top:10px" }, h("label", { class: "field" }, "Joueur", sel), h("label", { class: "field" }, "Date", dt)),
       saveBtn("Désigner", () => writeEquipe(g, { hommes: [...(eq.hommes || []), { date: dt.value || today(), fid: sel.value, nom: S.fiches[sel.value].nom }] })));
+    // retirer une désignation faite par erreur (deux appuis pour confirmer)
+    if (hommes.length) hm.append(h("div", { class: "hm-list" }, h("p", { class: "note", style: "margin:12px 0 4px" }, "Désignations récentes"),
+      hommes.slice(0, 6).map(x => {
+        const b = h("button", { class: "linkbtn danger", "aria-label": `Retirer ${x.nom} du ${fmtDate(x.date)}` }, "Retirer");
+        b.onclick = async () => {
+          if (b.dataset.c !== "1") { b.dataset.c = "1"; b.textContent = "Confirmer le retrait"; return; }
+          b.disabled = true;
+          try { await writeEquipe(g, { hommes: (eq.hommes || []).filter(y => y !== x) }); }
+          catch (e) { b.disabled = false; b.textContent = "Échec : réessaie"; }
+        };
+        return h("div", { class: "hm-li" }, h("span", {}, h("b", {}, x.nom), ` · ${fmtDate(x.date)} · ${x.titre ? "élu par les joueurs" : "choix du coach"}`), b);
+      })));
     const sel2 = h("select", { id: "eq-jm-" + g }, players.map(([fid, f]) => h("option", { value: fid }, f.nom)));
     const lab = new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
     jm.append(h("div", { class: "row", style: "margin-top:10px" }, h("label", { class: "field" }, "Joueur", sel2)),
