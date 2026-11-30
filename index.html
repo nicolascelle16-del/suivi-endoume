@@ -1361,11 +1361,28 @@ function champView() {
 }
 
 /* ---------- analyses de match ---------- */
+/* PDF joint à une analyse : rangé à part (analysesPdf/{id}) pour ne pas alourdir equipe/{g} */
+const PDF_MAX = 700 * 1024;
+const tailleLib = n => n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " Ko" : (n / 1024 / 1024).toFixed(1).replace(".", ",") + " Mo";
+function lirePdf(file) { return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = ko; r.readAsDataURL(file); }); }
+async function ouvrirPdf(a, btn) {
+  const w = window.open("", "_blank");
+  const old = btn.textContent; btn.textContent = "Ouverture…";
+  try {
+    let data = S.demo ? (S.pdfDemo || {})[a.id] : null;
+    if (!S.demo) { const d = await S.db.doc("analysesPdf/" + a.id).get(); data = d.exists ? d.data().data : null; }
+    if (!data) throw new Error("absent");
+    const bin = atob(data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], { type: "application/pdf" }));
+    if (w) w.location.href = url; else { const l = h("a", { href: url, target: "_blank", download: (a.pdf && a.pdf.nom) || "analyse.pdf" }); document.body.append(l); l.click(); l.remove(); }
+    btn.textContent = old;
+  } catch (e) { if (w) w.close(); btn.textContent = "PDF introuvable : réessaie"; }
+}
 function analysesCard(g, asCoach) {
   const eq = S.equipes[g] || {}, list = (Array.isArray(eq.analyses) ? eq.analyses : []).slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
   const card = h("div", { class: "card stack" }, h("h3", { style: "margin:0" }, "Analyses de match"));
   if (asCoach) {
-    const st = S.anaEdit && S.anaEdit.g === g ? S.anaEdit : { g, id: null, date: today(), titre: "", texte: "" };
+    const st = S.anaEdit && S.anaEdit.g === g ? S.anaEdit : { g, id: null, date: today(), titre: "", texte: "", pdf: null };
     const date = h("input", { type: "date", id: "ana-d-" + g, value: st.date });
     const titre = h("input", { id: "ana-t-" + g, maxlength: "80", placeholder: "Ex. J7 · Endoume – Simiane, 2-1" }); titre.value = st.titre;
     const fields = [h("label", { class: "field" }, "Date du match", date)];
@@ -1378,32 +1395,59 @@ function analysesCard(g, asCoach) {
     }
     const ta = h("textarea", { id: "ana-x-" + g, rows: "10", maxlength: "8000", placeholder: "Ton analyse du match : ce qui s'est passé, pourquoi, ce que tu en retiens, ce que tu changes…" }); ta.value = st.texte;
     const msg = h("span", { class: "note" });
+    let fichier = null, retirerPdf = false;
+    const fin = h("input", { type: "file", accept: "application/pdf,.pdf", id: "ana-p-" + g, style: "display:none" });
+    const pdfLab = h("span", { class: "note" });
+    const majPdf = () => { pdfLab.textContent = fichier ? `${fichier.name} (${tailleLib(fichier.size)})` : (st.pdf && !retirerPdf) ? `${st.pdf.nom} (déjà joint)` : "Aucun PDF joint"; pdfRm.style.display = (fichier || (st.pdf && !retirerPdf)) ? "" : "none"; };
+    const pdfBtn = h("button", { class: "btn ghost small", type: "button", onclick: () => fin.click() }, "Importer le PDF");
+    const pdfRm = h("button", { class: "linkbtn danger", type: "button", onclick: () => { fichier = null; fin.value = ""; retirerPdf = true; majPdf(); } }, "Retirer le PDF");
+    fin.onchange = () => {
+      const f = fin.files && fin.files[0]; if (!f) return;
+      if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") { msg.className = "err"; msg.textContent = "Choisis un fichier PDF."; fin.value = ""; return; }
+      if (f.size > PDF_MAX) { msg.className = "err"; msg.textContent = `PDF trop lourd (${tailleLib(f.size)}) : 700 Ko au maximum.`; fin.value = ""; return; }
+      fichier = f; retirerPdf = false; msg.textContent = ""; majPdf();
+    };
+    majPdf();
     const save = h("button", { class: "btn small" }, st.id ? "Enregistrer les modifications" : "Publier l'analyse");
     save.onclick = async () => {
       const x = ta.value.trim(), t = titre.value.trim();
-      if (!x) { msg.className = "err"; msg.textContent = "Écris l'analyse avant de l'enregistrer."; return; }
+      const aPdf = !!fichier || (!!st.pdf && !retirerPdf);
+      if (!x && !aPdf) { msg.className = "err"; msg.textContent = "Écris l'analyse ou importe un PDF avant d'enregistrer."; return; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) { msg.className = "err"; msg.textContent = "Choisis la date du match."; return; }
       save.disabled = true;
       const item = { id: st.id || nid(), date: date.value, titre: t.slice(0, 80) || `Match du ${fmtDate(date.value)}`, texte: x.slice(0, 8000), at: new Date().toISOString() };
+      if (aPdf) item.pdf = fichier ? { nom: fichier.name.slice(0, 120), taille: fichier.size } : st.pdf;
       const next = [...(eq.analyses || []).filter(a => a.id !== item.id), item];
-      try { await writeEquipe(g, { analyses: next }); S.anaEdit = null; render(); }
+      try {
+        if (fichier) {
+          msg.className = "note"; msg.textContent = "Envoi du PDF…";
+          const data = await lirePdf(fichier);
+          if (S.demo) S.pdfDemo = { ...(S.pdfDemo || {}), [item.id]: data };
+          else await S.db.doc("analysesPdf/" + item.id).set({ g, nom: item.pdf.nom, data, at: item.at });
+        }
+        await writeEquipe(g, { analyses: next });
+        if (retirerPdf && !fichier && st.pdf && !S.demo) { try { await S.db.doc("analysesPdf/" + item.id).delete(); } catch (e) {} }
+        S.anaEdit = null; render();
+      }
       catch (e) { save.disabled = false; msg.className = "err"; msg.textContent = "Échec de l'enregistrement : réessaie."; }
     };
     const cancel = st.id ? h("button", { class: "btn ghost small", onclick: () => { S.anaEdit = null; render(); } }, "Annuler") : null;
-    card.append(h("div", { class: "row" }, fields), h("label", { class: "field" }, "Titre", titre), h("label", { class: "field" }, "Analyse", ta), h("div", { class: "row" }, save, cancel, msg),
-      h("p", { class: "note", style: "margin:0" }, "Les joueurs du groupe peuvent lire les analyses publiées."));
+    card.append(h("div", { class: "row" }, fields), h("label", { class: "field" }, "Titre", titre), h("label", { class: "field" }, "Analyse", ta),
+      h("div", { class: "row ana-pdf" }, pdfBtn, pdfLab, pdfRm, fin), h("div", { class: "row" }, save, cancel, msg),
+      h("p", { class: "note", style: "margin:0" }, "Les joueurs du groupe peuvent lire les analyses publiées et ouvrir le PDF joint (700 Ko au maximum)."));
   }
   if (!list.length) card.append(h("p", { class: "note", style: "margin:0" }, "Aucune analyse publiée pour l'instant."));
   for (const a of list) {
     const item = h("div", { class: "hitem" }, h("div", { class: "hhead" }, h("strong", {}, a.titre || "Match"), h("span", { class: "pill" }, fmtLong(a.date))),
-      h("div", { class: "com-text", style: "white-space:pre-wrap" }, a.texte || ""));
+      a.texte ? h("div", { class: "com-text", style: "white-space:pre-wrap" }, a.texte) : null);
+    if (a.pdf) { const b = h("button", { class: "btn ghost small ana-ouvrir" }, `Ouvrir le PDF · ${tailleLib(a.pdf.taille || 0)}`); b.onclick = () => ouvrirPdf(a, b); item.append(h("div", { class: "row" }, b)); }
     if (asCoach) {
       const del = h("button", { class: "linkbtn danger" }, "Supprimer");
       del.onclick = async () => {
         if (del.dataset.c !== "1") { del.dataset.c = "1"; del.textContent = "Confirmer la suppression"; return; }
-        try { await writeEquipe(g, { analyses: (eq.analyses || []).filter(x => x.id !== a.id) }); render(); } catch (e) { del.textContent = "Échec : réessaie"; }
+        try { await writeEquipe(g, { analyses: (eq.analyses || []).filter(x => x.id !== a.id) }); if (a.pdf && !S.demo) { try { await S.db.doc("analysesPdf/" + a.id).delete(); } catch (e) {} } render(); } catch (e) { del.textContent = "Échec : réessaie"; }
       };
-      item.append(h("div", { class: "row" }, h("button", { class: "linkbtn", onclick: () => { S.anaEdit = { g, id: a.id, date: a.date, titre: a.titre || "", texte: a.texte || "" }; render(); window.scrollTo({ top: 0 }); } }, "Modifier"), del));
+      item.append(h("div", { class: "row" }, h("button", { class: "linkbtn", onclick: () => { S.anaEdit = { g, id: a.id, date: a.date, titre: a.titre || "", texte: a.texte || "", pdf: a.pdf || null }; render(); window.scrollTo({ top: 0 }); } }, "Modifier"), del));
     }
     card.append(item);
   }
@@ -4070,7 +4114,7 @@ function showConf() { S.conf = true; document.getElementById("role").textContent
    Quand le site plante chez quelqu'un, l'erreur est enregistrée dans erreurs/{id}, SANS nom, adresse ni identifiant :
    le message technique, l'écran, le rôle (coach, adjoint, joueur, parent), la version du site et le navigateur.
    Seul le coach les lit (accueil coach, « À traiter »). Effacées au bout de 30 jours. */
-const VERSION_SITE = "a541d02d";
+const VERSION_SITE = "b9a4aea6";
 const JOURNAL = { n: 0, vus: new Set() };
 function roleActuel() {
   if (S.admin) return S.scope ? "adjoint" : "coach";

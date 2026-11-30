@@ -120,6 +120,16 @@ service cloud.firestore {
         allow delete: if isCoach();
       }
     }
+    match /analysesPdf/{id} {
+      // PDF joint à une analyse de match : lu par le staff et les joueurs du groupe, écrit par le staff
+      allow read: if isCoach() || isAdj(resource.data.g) || (hasFiche() && monGroupe() == resource.data.g);
+      allow create, update: if (isCoach() || isAdj(request.resource.data.g))
+        && request.resource.data.keys().hasOnly(['g', 'nom', 'data', 'at'])
+        && request.resource.data.g is string && request.resource.data.nom is string && request.resource.data.nom.size() <= 120
+        && request.resource.data.data is string && request.resource.data.data.size() <= 1000000;
+      allow delete: if isCoach() || isAdj(resource.data.g);
+    }
+
     match /equipe/{g} {
       allow read: if isCoach() || isAdj(g) || (hasFiche() && monGroupe() == g);
       allow write: if isCoach() || isAdj(g);

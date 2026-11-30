@@ -69,8 +69,8 @@ Définit : `champView`
 Utilise : 00 (S) ; 01 (fmtDate, h) ; 05 (LOGOS)
 Utilisé par : 13
 
-### `07-analyses-de-match.js` — analyses de match (50 lignes)
-Définit : `analysesCard`
+### `07-analyses-de-match.js` — analyses de match (94 lignes)
+Définit : `PDF_MAX`, `tailleLib`, `lirePdf`, `ouvrirPdf`, `analysesCard`
 Utilise : 00 (S) ; 01 (fmtLong, h, nid, today) ; 13 (writeEquipe) ; 20 (sel) ; 27 (render)
 Utilisé par : 13
 
@@ -321,6 +321,7 @@ Utilise : 00 (DB, GROUPS, S) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 
 - `libSaison` → 01-petits-outils.js
 - `libSemaine` → 23b-accueil-premium.js
 - `linkAccount` → 10-acces-coachs.js
+- `lirePdf` → 07-analyses-de-match.js
 - `lireQuota` → 19-fiche-detaillee.js
 - `loadStudio` → 03-avatar-studio-3d.js
 - `loginView` → 12-connexion.js
@@ -363,7 +364,9 @@ Utilise : 00 (DB, GROUPS, S) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 
 - `openCarnet` → 20-carnet-bmf.js
 - `openStudio` → 03-avatar-studio-3d.js
 - `ouiAbsents` → 21-tableau-de-bord-coach.js
+- `ouvrirPdf` → 07-analyses-de-match.js
 - `overall` → 01-petits-outils.js
+- `PDF_MAX` → 07-analyses-de-match.js
 - `phaseOf` → 20-carnet-bmf.js
 - `PHASES` → 20-carnet-bmf.js
 - `pitchView` → 15-compositions-de-match.js
@@ -435,6 +438,7 @@ Utilise : 00 (DB, GROUPS, S) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 
 - `STUDIO_OPTS` → 03-avatar-studio-3d.js
 - `studioMod` → 03-avatar-studio-3d.js
 - `SYSTEMES` → 15-compositions-de-match.js
+- `tailleLib` → 07-analyses-de-match.js
 - `tipBox` → 16-ma-saison.js
 - `today` → 01-petits-outils.js
 - `toHex` → 02-avatar.js
