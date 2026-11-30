@@ -12,7 +12,7 @@ function confView() {
     "L'avatar : un dessin choisi par le joueur, jamais une photo.",
     "Les évaluations des entraînements et des matchs (notes et commentaires de l'encadrement), le temps de jeu, les buts et passes décisives pour les U19.",
     "Les présences aux séances, et les réponses au sondage WhatsApp que le coach reporte lui-même.",
-    "Pour les U19 : les auto-évaluations, l'objectif personnel, et le fait d'avoir voté pour l'homme du match. Le vote est anonyme : personne ne peut savoir pour qui un joueur a voté.",
+    "Pour les U19 : les auto-évaluations, l'objectif personnel, et le vote pour l'homme du match. Le staff voit pour qui chaque joueur a voté ; les autres joueurs ne le voient pas.",
     "Le carnet de formation du coach (diplôme BMF) peut reprendre les noms, temps de jeu et notes d'un match dans ses fiches de match."
   ])));
   box.append(sec("Qui le voit", ul([
@@ -39,7 +39,7 @@ function confView() {
     "Hébergement des données : Google Firebase, Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irlande.",
     "Polices de caractères (Barlow, Barlow Condensed, Inter, Oranienbaum) hébergées sur le site, sous licence SIL Open Font License."
   ])));
-  box.append(h("p", { class: "note", style: "margin:0" }, "Dernière mise à jour : 16 novembre 2026."));
+  box.append(h("p", { class: "note", style: "margin:0" }, "Dernière mise à jour : 30 novembre 2026."));
   return box;
 }
 function showConf() { S.conf = true; document.getElementById("role").textContent = "Confidentialité"; const app = document.getElementById("app"); app.textContent = ""; app.append(confView()); window.scrollTo(0, 0); }

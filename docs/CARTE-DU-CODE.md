@@ -74,7 +74,7 @@ Définit : `analysesCard`
 Utilise : 00 (S) ; 01 (fmtLong, h, nid, today) ; 13 (writeEquipe) ; 20 (sel) ; 27 (render)
 Utilisé par : 13
 
-### `08-votes.js` — votes (108 lignes)
+### `08-votes.js` — votes (112 lignes)
 Définit : `voteLabel`, `watchBulletins`, `votesCard`
 Utilise : 00 (S, isTemp) ; 01 (groupOf, h, nid, today) ; 12 (softRender) ; 13 (writeEquipe) ; 20 (sel) ; 27 (render)
 Utilisé par : 13, 23

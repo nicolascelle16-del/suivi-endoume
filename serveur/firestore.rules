@@ -140,7 +140,8 @@ service cloud.firestore {
       match /votants/{uid} {
         allow read: if isCoach() || isAdj(V().groupe) || (signedIn() && request.auth.uid == uid);
         allow create: if request.auth.uid == uid && peutVoter()
-          && request.resource.data.keys().hasOnly(['ok']);
+          && request.resource.data.keys().hasOnly(['ok', 'choix'])
+          && (!('choix' in request.resource.data) || (request.resource.data.choix is string && request.resource.data.choix != uid));
         allow delete: if isCoach();
       }
       match /urne/{bid} {

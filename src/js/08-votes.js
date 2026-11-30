@@ -4,7 +4,7 @@ function watchBulletins(vid) {
   if (S.subs["b-" + vid]) return;
   if (S.admin) {
     S.subs["b-" + vid] = S.db.collection("votes/" + vid + "/urne").onSnapshot(q => { S.bulletins[vid] = q.docs.map(d => d.data()); softRender(); }, () => {});
-    S.subs["n-" + vid] = S.db.collection("votes/" + vid + "/votants").onSnapshot(q => { S.votants[vid] = q.docs.length; softRender(); }, () => {});
+    S.subs["n-" + vid] = S.db.collection("votes/" + vid + "/votants").onSnapshot(q => { S.votants[vid] = q.docs.length; (S.votesDetail = S.votesDetail || {})[vid] = q.docs.map(d => ({ fid: d.id, choix: (d.data() || {}).choix || null })); softRender(); }, () => {});
   } else S.subs["b-" + vid] = S.db.doc("votes/" + vid + "/votants/" + S.me).onSnapshot(d => { S.myBallots[vid] = d.exists; softRender(); }, () => {});
 }
 function votesCard(g, asCoach) {
@@ -50,7 +50,7 @@ function votesCard(g, asCoach) {
       go.disabled = false;
     };
     card.append(h("div", { class: "row" }, fields), h("label", { class: "field" }, "Titre", titre), convBox, h("div", { class: "row" }, go, msg),
-      h("p", { class: "note", style: "margin:0" }, "Vote anonyme : chaque joueur vote une seule fois, pas pour lui-même. Personne, même pas les coachs, ne voit qui a voté pour qui : seulement le total par joueur."));
+      h("p", { class: "note", style: "margin:0" }, "Chaque joueur vote une seule fois, pas pour lui-même. Le staff voit qui a voté pour qui ; les joueurs ne voient que leur propre vote. Les votes envoyés avant ce changement restent anonymes."));
   }
   if (!open.length && !asCoach) card.append(h("p", { class: "note", style: "margin:0" }, "Aucun vote en cours."));
   for (const [vid, v] of open) {
@@ -64,6 +64,10 @@ function votesCard(g, asCoach) {
       const nomOf = fid => ((v.candidats || []).find(c => c.fid === fid) || {}).nom || "?";
       item.append(h("div", { class: "note" }, `${bs.length} vote${bs.length > 1 ? "s" : ""} reçu${bs.length > 1 ? "s" : ""}${nv ? ` sur ${nv.length} convoqués` : ""}`),
         rows.length ? h("div", { class: "chips" }, rows.map(([fid, n]) => h("span", { class: "chip" }, nomOf(fid), " ", h("b", {}, n)))) : null);
+      // qui a voté pour qui : visible par le staff seulement (les joueurs ne lisent que leur propre vote)
+      const det = ((S.votesDetail || {})[vid] || []).map(x => [((S.fiches[x.fid] || {}).nom) || nomOf(x.fid), x.choix ? nomOf(x.choix) : null]).sort((a, b) => a[0].localeCompare(b[0], "fr"));
+      if (det.length) item.append(h("details", { class: "qui-vote" }, h("summary", {}, "Qui a voté pour qui"),
+        h("div", { class: "stack", style: "gap:4px;margin-top:6px" }, det.map(([qui, pour]) => h("div", { class: "qv-l" }, h("b", {}, qui), h("span", {}, pour ? `→ ${pour}` : "→ vote anonyme (envoyé avant le changement)"))))));
       const win = h("select", { id: "v-win-" + vid }, (v.candidats || []).map(c => h("option", { value: c.fid, selected: rows[0] && rows[0][0] === c.fid }, c.nom)));
       const cm = h("span", { class: "note" });
       const close = h("button", { class: "btn small" }, "Clôturer et désigner");
@@ -84,7 +88,7 @@ function votesCard(g, asCoach) {
       const done = S.myBallots[vid];
       const allowed = !v.convoques || v.convoques.includes(S.me);
       if (!allowed) item.append(h("p", { class: "note", style: "margin:0" }, "Ce vote est réservé aux joueurs convoqués pour ce match."));
-      else if (done) item.append(h("p", { class: "ok", style: "margin:0" }, "Ton vote est enregistré. Il est anonyme : personne ne sait pour qui tu as voté."));
+      else if (done) item.append(h("p", { class: "ok", style: "margin:0" }, "Ton vote est enregistré. Les autres joueurs ne savent pas pour qui tu as voté : seul le staff le voit."));
       else {
         const pick = S.voteDraft[vid];
         const choices = h("div", { class: "chips" });
@@ -93,10 +97,10 @@ function votesCard(g, asCoach) {
         const ok = h("button", { class: "btn small", disabled: !pick }, "Valider mon vote");
         ok.onclick = async () => {
           if (!pick) return; ok.disabled = true; m.className = "note"; m.textContent = "Envoi…";
-          try { const b = writeBatch(fs); b.set(fsDoc(fs, "votes/" + vid + "/votants/" + S.me), { ok: true }); b.set(fsDoc(fsCol(fs, "votes/" + vid + "/urne")), { choix: pick }); await b.commit(); S.myBallots[vid] = true; delete S.voteDraft[vid]; render(); }
+          try { const b = writeBatch(fs); b.set(fsDoc(fs, "votes/" + vid + "/votants/" + S.me), { ok: true, choix: pick }); b.set(fsDoc(fsCol(fs, "votes/" + vid + "/urne")), { choix: pick }); await b.commit(); S.myBallots[vid] = true; delete S.voteDraft[vid]; render(); }
           catch (e) { ok.disabled = false; m.className = "err"; m.textContent = "Échec : le vote est peut-être fermé, ou tu as déjà voté."; }
         };
-        item.append(h("div", { class: "note" }, "Choisis un joueur puis valide. Ton vote est anonyme et définitif."), choices, h("div", { class: "row", style: "align-items:center" }, ok, m));
+        item.append(h("div", { class: "note" }, "Choisis un joueur puis valide. Ton vote est définitif. Les autres joueurs ne voient pas ton choix, seul le staff le voit."), choices, h("div", { class: "row", style: "align-items:center" }, ok, m));
       }
     }
     card.append(item);
