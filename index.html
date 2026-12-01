@@ -716,6 +716,11 @@ button.card:hover { border-color: var(--or); }
 .bdg.off .ico { filter: grayscale(1); opacity: .55; }
 .bdg.off b, .bdg.off small { color: var(--muted); }
 .d-g { color: var(--texte); }
+
+/* aperçu du PDF joint à une analyse de match */
+.ana-apercu{display:flex;flex-direction:column;gap:8px;margin:8px 0 4px;max-height:75vh;overflow-y:auto;border-radius:10px;background:#1d1b1b;padding:8px}
+.ana-apercu .ana-page{display:block;width:100%;height:auto;border-radius:4px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.ana-apercu .ana-charge{margin:0;padding:14px;text-align:center}
 </style>
 </head>
 <body>
@@ -1365,14 +1370,52 @@ function champView() {
 const PDF_MAX = 700 * 1024;
 const tailleLib = n => n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " Ko" : (n / 1024 / 1024).toFixed(1).replace(".", ",") + " Mo";
 function lirePdf(file) { return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = ko; r.readAsDataURL(file); }); }
+async function donneesPdf(a) {
+  S.pdfCache = S.pdfCache || {};
+  if (S.pdfCache[a.id]) return S.pdfCache[a.id];
+  let data = S.demo ? (S.pdfDemo || {})[a.id] : null;
+  if (!S.demo) { const d = await S.db.doc("analysesPdf/" + a.id).get(); data = d.exists ? d.data().data : null; }
+  if (!data) throw new Error("absent");
+  const bin = atob(data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return (S.pdfCache[a.id] = u8);
+}
+/* pdf.js (Mozilla, licence Apache 2.0) est servi depuis assets/pdfjs, chargé seulement quand un PDF s'affiche */
+async function chargerPdfjs() {
+  if (!S.pdfjs) {
+    const m = await import(new URL("assets/pdfjs/pdf.min.mjs", location.href).href);
+    m.GlobalWorkerOptions.workerSrc = new URL("assets/pdfjs/pdf.worker.min.mjs", location.href).href;
+    S.pdfjs = m;
+  }
+  return S.pdfjs;
+}
+/* aperçu du PDF directement dans la page : chaque page en image, chargé quand la zone devient visible */
+function apercuPdf(a) {
+  const box = h("div", { class: "ana-apercu" }, h("p", { class: "note ana-charge" }, "Chargement du PDF…"));
+  let lance = false;
+  const lancer = async () => {
+    if (lance) return; lance = true;
+    try {
+      const [u8, pdfjs] = await Promise.all([donneesPdf(a), chargerPdfjs()]);
+      const doc = await pdfjs.getDocument({ data: u8.slice() }).promise;
+      box.textContent = "";
+      const large = Math.max(320, Math.min(900, box.clientWidth || 360)), dpr = Math.min(2, window.devicePixelRatio || 1);
+      for (let n = 1; n <= doc.numPages; n++) {
+        const page = await doc.getPage(n), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: large * dpr / v1.width });
+        const cv = h("canvas", { class: "ana-page", width: String(Math.round(vp.width)), height: String(Math.round(vp.height)), "aria-label": `Page ${n} sur ${doc.numPages}` });
+        box.append(cv);
+        await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+      }
+    } catch (e) { console.warn("apercuPdf", e); box.textContent = ""; box.append(h("p", { class: "note", style: "margin:0" }, "Aperçu indisponible sur cet appareil : utilise « Ouvrir en plein écran »." )); }
+  };
+  if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); lancer(); } }, { rootMargin: "300px" }); setTimeout(() => io.observe(box), 0); }
+  else setTimeout(lancer, 0);
+  return box;
+}
 async function ouvrirPdf(a, btn) {
   const w = window.open("", "_blank");
   const old = btn.textContent; btn.textContent = "Ouverture…";
   try {
-    let data = S.demo ? (S.pdfDemo || {})[a.id] : null;
-    if (!S.demo) { const d = await S.db.doc("analysesPdf/" + a.id).get(); data = d.exists ? d.data().data : null; }
-    if (!data) throw new Error("absent");
-    const bin = atob(data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const u8 = await donneesPdf(a);
     const url = URL.createObjectURL(new Blob([u8], { type: "application/pdf" }));
     if (w) w.location.href = url; else { const l = h("a", { href: url, target: "_blank", download: (a.pdf && a.pdf.nom) || "analyse.pdf" }); document.body.append(l); l.click(); l.remove(); }
     btn.textContent = old;
@@ -1440,7 +1483,7 @@ function analysesCard(g, asCoach) {
   for (const a of list) {
     const item = h("div", { class: "hitem" }, h("div", { class: "hhead" }, h("strong", {}, a.titre || "Match"), h("span", { class: "pill" }, fmtLong(a.date))),
       a.texte ? h("div", { class: "com-text", style: "white-space:pre-wrap" }, a.texte) : null);
-    if (a.pdf) { const b = h("button", { class: "btn ghost small ana-ouvrir" }, `Ouvrir le PDF · ${tailleLib(a.pdf.taille || 0)}`); b.onclick = () => ouvrirPdf(a, b); item.append(h("div", { class: "row" }, b)); }
+    if (a.pdf) { const b = h("button", { class: "btn ghost small ana-ouvrir" }, `Ouvrir en plein écran · ${tailleLib(a.pdf.taille || 0)}`); b.onclick = () => ouvrirPdf(a, b); item.append(apercuPdf(a), h("div", { class: "row" }, b)); }
     if (asCoach) {
       const del = h("button", { class: "linkbtn danger" }, "Supprimer");
       del.onclick = async () => {
@@ -2081,9 +2124,11 @@ function equipeView(g, asCoach) {
         return h("div", { class: "hm-li" }, h("span", {}, h("b", {}, x.nom), ` · ${fmtDate(x.date)} · ${x.titre ? "élu par les joueurs" : "choix du coach"}`), b);
       })));
     const sel2 = h("select", { id: "eq-jm-" + g }, players.map(([fid, f]) => h("option", { value: fid }, f.nom)));
-    const lab = new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-    jm.append(h("div", { class: "row", style: "margin-top:10px" }, h("label", { class: "field" }, "Joueur", sel2)),
-      saveBtn(`Désigner pour ${lab}`, () => writeEquipe(g, { mois: { fid: sel2.value, nom: S.fiches[sel2.value].nom, label: lab } })));
+    // mois en cours ou mois d'avant (en cas d'oubli)
+    const n0 = new Date(), moisL = [0, 1].map(k => { const d = new Date(n0.getFullYear(), n0.getMonth() - k, 1); return { cle: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, lab: d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) }; });
+    const selM = h("select", { id: "eq-jmm-" + g }, moisL.map((m, i) => h("option", { value: String(i) }, m.lab + (i ? " (mois d'avant)" : ""))));
+    jm.append(h("div", { class: "row", style: "margin-top:10px" }, h("label", { class: "field" }, "Joueur", sel2), h("label", { class: "field" }, "Mois", selM)),
+      saveBtn("Désigner", () => { const m = moisL[+selM.value] || moisL[0]; return writeEquipe(g, { mois: { fid: sel2.value, nom: S.fiches[sel2.value].nom, label: m.lab, cle: m.cle } }); }));
   }
 
   // --- présentation compacte : résumé en tuiles + sections repliables ---
@@ -4114,7 +4159,7 @@ function showConf() { S.conf = true; document.getElementById("role").textContent
    Quand le site plante chez quelqu'un, l'erreur est enregistrée dans erreurs/{id}, SANS nom, adresse ni identifiant :
    le message technique, l'écran, le rôle (coach, adjoint, joueur, parent), la version du site et le navigateur.
    Seul le coach les lit (accueil coach, « À traiter »). Effacées au bout de 30 jours. */
-const VERSION_SITE = "b9a4aea6";
+const VERSION_SITE = "89441407";
 const JOURNAL = { n: 0, vus: new Set() };
 function roleActuel() {
   if (S.admin) return S.scope ? "adjoint" : "coach";
@@ -4130,8 +4175,24 @@ function journaliser(err, ou) {
     DB.doc("erreurs/" + nid()).set({ msg, ou: String(ou || "").slice(0, 200), ecran: ecranActuel().slice(0, 60), role: roleActuel(), at: new Date().toISOString(), version: VERSION_SITE, nav: navigator.userAgent.replace(/\s+/g, " ").slice(0, 160) }).catch(() => {});
   } catch (e) {}
 }
-window.addEventListener("error", e => journaliser(e.error || e.message, `${(e.filename || "").split("/").pop()}:${e.lineno || 0}:${e.colno || 0}`));
-window.addEventListener("unhandledrejection", e => journaliser(e.reason, "promesse"));
+/* deux erreurs qui ne viennent pas du site :
+   « Script error. » sans fichier = script d'un autre site ou extension du navigateur, le navigateur cache le détail : ignorée ;
+   « Connection to Indexed Database server lost » = bug connu de Safari (iPhone) quand l'appli revient de l'arrière-plan :
+   on recharge la page une fois pour rétablir la connexion, sans l'enregistrer. */
+const msgErr = x => String((x && (x.message || x.reason || x)) || "");
+function erreurNavigateur(x, fichier) {
+  const m = msgErr(x);
+  if (/^Script error\.?$/i.test(m.trim()) && !fichier) return true;
+  if (/Indexed ?Database server lost|IndexedDB.*(closing|lost)|database connection is closing/i.test(m)) {
+    try { if (!sessionStorage.getItem("idbRecharge")) { sessionStorage.setItem("idbRecharge", "1"); location.reload(); } } catch (e) {}
+    return true;
+  }
+  return false;
+}
+window.addEventListener("error", e => { if (erreurNavigateur(e.error || e.message, e.filename)) return; journaliser(e.error || e.message, `${(e.filename || "").split("/").pop()}:${e.lineno || 0}:${e.colno || 0}`); });
+window.addEventListener("unhandledrejection", e => { if (erreurNavigateur(e.reason, "promesse")) { e.preventDefault(); return; } journaliser(e.reason, "promesse"); });
+/* une fois la page bien chargée, on autorise un nouveau rechargement automatique plus tard dans la session */
+setTimeout(() => { try { sessionStorage.removeItem("idbRecharge"); } catch (e) {} }, 60000);
 /* lecture côté coach : une seule fois par ouverture (pas d'écoute permanente), et ménage au-delà de 30 jours */
 async function chargerErreurs() {
   if (!S.admin || S.scope || S.demo || S.erreursCharge) return; S.erreursCharge = true;

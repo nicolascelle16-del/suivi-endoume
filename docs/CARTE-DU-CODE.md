@@ -69,8 +69,8 @@ Définit : `champView`
 Utilise : 00 (S) ; 01 (fmtDate, h) ; 05 (LOGOS)
 Utilisé par : 13
 
-### `07-analyses-de-match.js` — analyses de match (94 lignes)
-Définit : `PDF_MAX`, `tailleLib`, `lirePdf`, `ouvrirPdf`, `analysesCard`
+### `07-analyses-de-match.js` — analyses de match (132 lignes)
+Définit : `PDF_MAX`, `tailleLib`, `lirePdf`, `donneesPdf`, `chargerPdfjs`, `apercuPdf`, `ouvrirPdf`, `analysesCard`
 Utilise : 00 (S) ; 01 (fmtLong, h, nid, today) ; 13 (writeEquipe) ; 20 (sel) ; 27 (render)
 Utilisé par : 13
 
@@ -99,7 +99,7 @@ Définit : `AUTH_ERR`, `loginView`, `renderTimer`, `softRender`
 Utilise : 00 (S) ; 01 (h) ; 02 (AV_DEF, avatarEditor) ; 10 (postePicker) ; 26 (showConf) ; 27 (render)
 Utilisé par : 04, 08, 09, 11, 19, 23, 26, 26b, 29
 
-### `13-page-equipe.js` — page équipe (125 lignes)
+### `13-page-equipe.js` — page équipe (127 lignes)
 Définit : `writeEquipe`, `equipeView`
 Utilise : 00 (GROUPS, S) ; 01 (fmtDate, groupOf, h, today) ; 04 (fcardData, fcardDraw, stable, watchAvatar) ; 06 (champView) ; 07 (analysesCard) ; 08 (voteLabel, votesCard) ; 15 (composCard) ; 20 (sel) ; 23 (votesOuverts) ; 27 (render)
 Utilisé par : 07, 08, 15, 22, 23, 23b
@@ -174,8 +174,8 @@ Définit : `CONSERVATION`, `confView`, `showConf`
 Utilise : 00 (S) ; 01 (h) ; 12 (loginView) ; 27 (render)
 Utilisé par : 12, 27
 
-### `26b-journal-erreurs.js` — journal des erreurs du site (40 lignes)
-Définit : `VERSION_SITE`, `JOURNAL`, `roleActuel`, `ecranActuel`, `journaliser`, `chargerErreurs`, `erreursItem`
+### `26b-journal-erreurs.js` — journal des erreurs du site (56 lignes)
+Définit : `VERSION_SITE`, `JOURNAL`, `roleActuel`, `ecranActuel`, `journaliser`, `msgErr`, `erreurNavigateur`, `chargerErreurs`, `erreursItem`
 Utilise : 00 (DB, S) ; 01 (groupOf, h, nid) ; 12 (softRender) ; 27 (render)
 Utilisé par : 23b, 27
 
@@ -204,6 +204,7 @@ Utilise : 00 (DB, GROUPS, S) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 
 - `adjNotes` → 01-petits-outils.js
 - `ajoutView` → 22-tableau-de-bord-visuel.js
 - `analysesCard` → 07-analyses-de-match.js
+- `apercuPdf` → 07-analyses-de-match.js
 - `AUTH_ERR` → 12-connexion.js
 - `autoAFaire` → 09-auto-evaluations.js
 - `autoCard` → 09-auto-evaluations.js
@@ -235,6 +236,7 @@ Utilise : 00 (DB, GROUPS, S) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 
 - `catOf` → 22-tableau-de-bord-visuel.js
 - `champView` → 06-championnat-u19.js
 - `chargerErreurs` → 26b-journal-erreurs.js
+- `chargerPdfjs` → 07-analyses-de-match.js
 - `chargerPrive` → 09-auto-evaluations.js
 - `chart` → 18-presences-coach.js
 - `clePeriode` → 09-auto-evaluations.js
@@ -272,12 +274,14 @@ Utilise : 00 (DB, GROUPS, S) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 
 - `dFiches` → 21-tableau-de-bord-coach.js
 - `ditOf` → 17-sondage-whatsapp.js
 - `docRef` → 00-debut.js
+- `donneesPdf` → 07-analyses-de-match.js
 - `donutSondage` → 22-tableau-de-bord-visuel.js
 - `ecranActuel` → 26b-journal-erreurs.js
 - `ecrireFiche` → 09-auto-evaluations.js
 - `enAppli` → 23-vue-joueur-parent.js
 - `envoyerMails` → 19-fiche-detaillee.js
 - `equipeView` → 13-page-equipe.js
+- `erreurNavigateur` → 26b-journal-erreurs.js
 - `erreursItem` → 26b-journal-erreurs.js
 - `esc` → 01-petits-outils.js
 - `estPrive` → 09-auto-evaluations.js
@@ -343,6 +347,7 @@ Utilise : 00 (DB, GROUPS, S) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 
 - `monthKey` → 16-ma-saison.js
 - `monthLab` → 16-ma-saison.js
 - `moyCrit` → 24-profil-araignee.js
+- `msgErr` → 26b-journal-erreurs.js
 - `n1` → 01-petits-outils.js
 - `newMatch` → 20-carnet-bmf.js
 - `newSeance` → 20-carnet-bmf.js

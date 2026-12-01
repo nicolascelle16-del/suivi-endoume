@@ -18,8 +18,24 @@ function journaliser(err, ou) {
     DB.doc("erreurs/" + nid()).set({ msg, ou: String(ou || "").slice(0, 200), ecran: ecranActuel().slice(0, 60), role: roleActuel(), at: new Date().toISOString(), version: VERSION_SITE, nav: navigator.userAgent.replace(/\s+/g, " ").slice(0, 160) }).catch(() => {});
   } catch (e) {}
 }
-window.addEventListener("error", e => journaliser(e.error || e.message, `${(e.filename || "").split("/").pop()}:${e.lineno || 0}:${e.colno || 0}`));
-window.addEventListener("unhandledrejection", e => journaliser(e.reason, "promesse"));
+/* deux erreurs qui ne viennent pas du site :
+   « Script error. » sans fichier = script d'un autre site ou extension du navigateur, le navigateur cache le détail : ignorée ;
+   « Connection to Indexed Database server lost » = bug connu de Safari (iPhone) quand l'appli revient de l'arrière-plan :
+   on recharge la page une fois pour rétablir la connexion, sans l'enregistrer. */
+const msgErr = x => String((x && (x.message || x.reason || x)) || "");
+function erreurNavigateur(x, fichier) {
+  const m = msgErr(x);
+  if (/^Script error\.?$/i.test(m.trim()) && !fichier) return true;
+  if (/Indexed ?Database server lost|IndexedDB.*(closing|lost)|database connection is closing/i.test(m)) {
+    try { if (!sessionStorage.getItem("idbRecharge")) { sessionStorage.setItem("idbRecharge", "1"); location.reload(); } } catch (e) {}
+    return true;
+  }
+  return false;
+}
+window.addEventListener("error", e => { if (erreurNavigateur(e.error || e.message, e.filename)) return; journaliser(e.error || e.message, `${(e.filename || "").split("/").pop()}:${e.lineno || 0}:${e.colno || 0}`); });
+window.addEventListener("unhandledrejection", e => { if (erreurNavigateur(e.reason, "promesse")) { e.preventDefault(); return; } journaliser(e.reason, "promesse"); });
+/* une fois la page bien chargée, on autorise un nouveau rechargement automatique plus tard dans la session */
+setTimeout(() => { try { sessionStorage.removeItem("idbRecharge"); } catch (e) {} }, 60000);
 /* lecture côté coach : une seule fois par ouverture (pas d'écoute permanente), et ménage au-delà de 30 jours */
 async function chargerErreurs() {
   if (!S.admin || S.scope || S.demo || S.erreursCharge) return; S.erreursCharge = true;

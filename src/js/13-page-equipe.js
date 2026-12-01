@@ -45,9 +45,11 @@ function equipeView(g, asCoach) {
         return h("div", { class: "hm-li" }, h("span", {}, h("b", {}, x.nom), ` · ${fmtDate(x.date)} · ${x.titre ? "élu par les joueurs" : "choix du coach"}`), b);
       })));
     const sel2 = h("select", { id: "eq-jm-" + g }, players.map(([fid, f]) => h("option", { value: fid }, f.nom)));
-    const lab = new Date().toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-    jm.append(h("div", { class: "row", style: "margin-top:10px" }, h("label", { class: "field" }, "Joueur", sel2)),
-      saveBtn(`Désigner pour ${lab}`, () => writeEquipe(g, { mois: { fid: sel2.value, nom: S.fiches[sel2.value].nom, label: lab } })));
+    // mois en cours ou mois d'avant (en cas d'oubli)
+    const n0 = new Date(), moisL = [0, 1].map(k => { const d = new Date(n0.getFullYear(), n0.getMonth() - k, 1); return { cle: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, lab: d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) }; });
+    const selM = h("select", { id: "eq-jmm-" + g }, moisL.map((m, i) => h("option", { value: String(i) }, m.lab + (i ? " (mois d'avant)" : ""))));
+    jm.append(h("div", { class: "row", style: "margin-top:10px" }, h("label", { class: "field" }, "Joueur", sel2), h("label", { class: "field" }, "Mois", selM)),
+      saveBtn("Désigner", () => { const m = moisL[+selM.value] || moisL[0]; return writeEquipe(g, { mois: { fid: sel2.value, nom: S.fiches[sel2.value].nom, label: m.lab, cle: m.cle } }); }));
   }
 
   // --- présentation compacte : résumé en tuiles + sections repliables ---

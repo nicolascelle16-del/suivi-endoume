@@ -3,14 +3,52 @@
 const PDF_MAX = 700 * 1024;
 const tailleLib = n => n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " Ko" : (n / 1024 / 1024).toFixed(1).replace(".", ",") + " Mo";
 function lirePdf(file) { return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = ko; r.readAsDataURL(file); }); }
+async function donneesPdf(a) {
+  S.pdfCache = S.pdfCache || {};
+  if (S.pdfCache[a.id]) return S.pdfCache[a.id];
+  let data = S.demo ? (S.pdfDemo || {})[a.id] : null;
+  if (!S.demo) { const d = await S.db.doc("analysesPdf/" + a.id).get(); data = d.exists ? d.data().data : null; }
+  if (!data) throw new Error("absent");
+  const bin = atob(data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return (S.pdfCache[a.id] = u8);
+}
+/* pdf.js (Mozilla, licence Apache 2.0) est servi depuis assets/pdfjs, chargé seulement quand un PDF s'affiche */
+async function chargerPdfjs() {
+  if (!S.pdfjs) {
+    const m = await import(new URL("assets/pdfjs/pdf.min.mjs", location.href).href);
+    m.GlobalWorkerOptions.workerSrc = new URL("assets/pdfjs/pdf.worker.min.mjs", location.href).href;
+    S.pdfjs = m;
+  }
+  return S.pdfjs;
+}
+/* aperçu du PDF directement dans la page : chaque page en image, chargé quand la zone devient visible */
+function apercuPdf(a) {
+  const box = h("div", { class: "ana-apercu" }, h("p", { class: "note ana-charge" }, "Chargement du PDF…"));
+  let lance = false;
+  const lancer = async () => {
+    if (lance) return; lance = true;
+    try {
+      const [u8, pdfjs] = await Promise.all([donneesPdf(a), chargerPdfjs()]);
+      const doc = await pdfjs.getDocument({ data: u8.slice() }).promise;
+      box.textContent = "";
+      const large = Math.max(320, Math.min(900, box.clientWidth || 360)), dpr = Math.min(2, window.devicePixelRatio || 1);
+      for (let n = 1; n <= doc.numPages; n++) {
+        const page = await doc.getPage(n), v1 = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: large * dpr / v1.width });
+        const cv = h("canvas", { class: "ana-page", width: String(Math.round(vp.width)), height: String(Math.round(vp.height)), "aria-label": `Page ${n} sur ${doc.numPages}` });
+        box.append(cv);
+        await page.render({ canvasContext: cv.getContext("2d"), viewport: vp }).promise;
+      }
+    } catch (e) { console.warn("apercuPdf", e); box.textContent = ""; box.append(h("p", { class: "note", style: "margin:0" }, "Aperçu indisponible sur cet appareil : utilise « Ouvrir en plein écran »." )); }
+  };
+  if ("IntersectionObserver" in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); lancer(); } }, { rootMargin: "300px" }); setTimeout(() => io.observe(box), 0); }
+  else setTimeout(lancer, 0);
+  return box;
+}
 async function ouvrirPdf(a, btn) {
   const w = window.open("", "_blank");
   const old = btn.textContent; btn.textContent = "Ouverture…";
   try {
-    let data = S.demo ? (S.pdfDemo || {})[a.id] : null;
-    if (!S.demo) { const d = await S.db.doc("analysesPdf/" + a.id).get(); data = d.exists ? d.data().data : null; }
-    if (!data) throw new Error("absent");
-    const bin = atob(data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    const u8 = await donneesPdf(a);
     const url = URL.createObjectURL(new Blob([u8], { type: "application/pdf" }));
     if (w) w.location.href = url; else { const l = h("a", { href: url, target: "_blank", download: (a.pdf && a.pdf.nom) || "analyse.pdf" }); document.body.append(l); l.click(); l.remove(); }
     btn.textContent = old;
@@ -78,7 +116,7 @@ function analysesCard(g, asCoach) {
   for (const a of list) {
     const item = h("div", { class: "hitem" }, h("div", { class: "hhead" }, h("strong", {}, a.titre || "Match"), h("span", { class: "pill" }, fmtLong(a.date))),
       a.texte ? h("div", { class: "com-text", style: "white-space:pre-wrap" }, a.texte) : null);
-    if (a.pdf) { const b = h("button", { class: "btn ghost small ana-ouvrir" }, `Ouvrir le PDF · ${tailleLib(a.pdf.taille || 0)}`); b.onclick = () => ouvrirPdf(a, b); item.append(h("div", { class: "row" }, b)); }
+    if (a.pdf) { const b = h("button", { class: "btn ghost small ana-ouvrir" }, `Ouvrir en plein écran · ${tailleLib(a.pdf.taille || 0)}`); b.onclick = () => ouvrirPdf(a, b); item.append(apercuPdf(a), h("div", { class: "row" }, b)); }
     if (asCoach) {
       const del = h("button", { class: "linkbtn danger" }, "Supprimer");
       del.onclick = async () => {
