@@ -109,6 +109,23 @@ service cloud.firestore {
               && (exists(/databases/$(database)/documents/fiches/$(fid)/auto/$(cle)) || request.time > resource.data.libre));
         allow write: if isCoach() || isAdj(get(/databases/$(database)/documents/fiches/$(fid)).data.groupe);
       }
+      // ressenti de fin de séance (U19) : « profil » = ce qui motive le joueur, sinon une séance (id = date)
+      match /ressenti/{rid} {
+        allow read: if isCoach() || (signedIn() && request.auth.uid == fid)
+          || isAdj(get(/databases/$(database)/documents/fiches/$(fid)).data.groupe);
+        allow create, update: if (isCoach() || isAdj(get(/databases/$(database)/documents/fiches/$(fid)).data.groupe)
+            || (signedIn() && request.auth.uid == fid && exists(/databases/$(database)/documents/fiches/$(fid))))
+          && ((rid == 'profil'
+                && request.resource.data.keys().hasOnly(['p1', 'p2', 'par', 'at'])
+                && request.resource.data.p1 in ['progres', 'competition', 'collectif', 'reconnaissance', 'plaisir'])
+            || (rid != 'profil'
+                && request.resource.data.keys().hasOnly(['date', 'rpe', 'plaisir', 'forme', 'prof', 'a', 'b', 'at'])
+                && request.resource.data.date == rid
+                && request.resource.data.rpe is int && request.resource.data.rpe >= 0 && request.resource.data.rpe <= 10
+                && request.resource.data.plaisir is int && request.resource.data.plaisir >= 1 && request.resource.data.plaisir <= 5
+                && request.resource.data.b is string && request.resource.data.b.size() <= 140));
+        allow delete: if isCoach();
+      }
       match /auto/{aid} {
         allow read: if isCoach() || (signedIn() && request.auth.uid == fid)
           || isAdj(get(/databases/$(database)/documents/fiches/$(fid)).data.groupe);

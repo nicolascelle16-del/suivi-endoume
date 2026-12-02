@@ -12,7 +12,7 @@ function confView() {
     "L'avatar : un dessin choisi par le joueur, jamais une photo.",
     "Les évaluations des entraînements et des matchs (notes et commentaires de l'encadrement), le temps de jeu, les buts et passes décisives pour les U19.",
     "Les présences aux séances, et les réponses au sondage WhatsApp que le coach reporte lui-même.",
-    "Pour les U19 : les auto-évaluations, l'objectif personnel, et le vote pour l'homme du match. Le staff voit pour qui chaque joueur a voté ; les autres joueurs ne le voient pas.",
+    "Pour les U19 : les auto-évaluations, le ressenti de fin de séance (difficulté, plaisir, forme, une question liée à ce qui te motive), l'objectif personnel, et le vote pour l'homme du match. Le ressenti n'est vu que par le staff. Le staff voit pour qui chaque joueur a voté ; les autres joueurs ne le voient pas.",
     "Le carnet de formation du coach (diplôme BMF) peut reprendre les noms, temps de jeu et notes d'un match dans ses fiches de match."
   ])));
   box.append(sec("Qui le voit", ul([

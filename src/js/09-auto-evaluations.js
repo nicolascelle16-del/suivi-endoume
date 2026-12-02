@@ -110,6 +110,8 @@ async function ecrireFiche(fid, patch) {
   }
   out.prives = [...new Set([...(Array.isArray(raw.prives) ? raw.prives : []), ...Object.keys(parCle)])].filter(k => {
     const d = { ...(cur[k] || {}), ...(parCle[k] || {}) }; return (d.notes || []).length || (d.notesAdj || []).length; }).sort();
+  // notes du coach sur un entraînement récent : ouvre le questionnaire de ressenti pour ce joueur
+  if (patch.notes) { const ouv = ouvrirRessenti(raw, patch.notes); if (ouv) out.rpeOuv = ouv; }
   await S.db.doc("fiches/" + fid).update(out);
 }
 /* U19 : les notes du coach restent cachées au joueur tant qu'il ne s'est pas auto-évalué (semaine et match) */

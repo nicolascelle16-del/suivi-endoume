@@ -3,7 +3,7 @@ function joueurView() {
   const box = h("div", { style: "margin-top:20px" });
   if (S.demo && S.demoAs !== "coach") {
     const fid = Object.keys(S.fiches).find(k => groupOf(S.fiches[k]) === S.demoAs);
-    if (fid) { const gd = groupOf(S.fiches[fid]); box.append(psubtabs(gd), S.psub === "equipe" ? equipeView(gd, false) : S.psub === "accueil" && gd !== "U10" ? accueilJoueur(fid, S.fiches[fid]) : ficheView(fid, S.fiches[fid], false)); }
+    if (fid) { const gd = groupOf(S.fiches[fid]); box.append(ressentiCard(fid, S.fiches[fid]), psubtabs(gd), S.psub === "equipe" ? equipeView(gd, false) : S.psub === "accueil" && gd !== "U10" ? accueilJoueur(fid, S.fiches[fid]) : ficheView(fid, S.fiches[fid], false)); }
     return box;
   }
   if (!S.me) { box.append(h("div", { class: "empty" }, "Connecte-toi pour voir ta fiche.")); return box; }
@@ -31,7 +31,8 @@ function joueurView() {
   if (!accueil) box.append(semaineCard());
   if ("Notification" in window && Notification.permission === "default" && !S.notifAsk) box.append(h("div", { class: "card row", style: "align-items:center" }, h("span", { style: "flex:1;min-width:200px" }, "Être prévenu d'une nouvelle note ou d'un vote ouvert pendant que le site est ouvert ?"),
     h("button", { class: "btn small ghost", onclick: async () => { S.notifAsk = true; try { await Notification.requestPermission(); } catch (e) {} render(); } }, "Activer"), h("button", { class: "linkbtn", onclick: () => { S.notifAsk = true; render(); } }, "Non merci")));
-  box.append(psubtabs(gM), S.psub === "equipe" ? equipeView(gM, false) : accueil ? accueilJoueur(S.me, S.myFiche) : ficheView(S.me, masquerNotes(S.me, S.myFiche), false));
+  if (S.flash && S.flash.startsWith("Merci, ton ressenti")) { box.append(h("p", { class: "ok", role: "status" }, S.flash)); S.flash = ""; }
+  box.append(ressentiCard(S.me, S.myFiche), psubtabs(gM), S.psub === "equipe" ? equipeView(gM, false) : accueil ? accueilJoueur(S.me, S.myFiche) : ficheView(S.me, masquerNotes(S.me, S.myFiche), false));
   if (S.psub !== "equipe" && !accueil && !S.demo) box.append(h("div", { style: "margin-top:12px" }, monCompteCard()));
   if (location.hash === "#mails" && !S.mailsVu) { S.mailsVu = true; setTimeout(() => { const el = document.getElementById("mon-compte"); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 300); }
   return box;

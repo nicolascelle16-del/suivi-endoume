@@ -8,6 +8,7 @@
 07-analyses-de-match.js
 08-votes.js
 09-auto-evaluations.js
+09b-ressenti-seance.js
 10-acces-coachs.js
 11-compte-relie.js
 12-connexion.js

@@ -431,7 +431,7 @@ function saisieView() {
   return box;
 }
 async function writeFicheQuiet(fid, patch) {
-  if (S.demo) { S.fiches[fid] = { ...S.fiches[fid], ...patch }; return; }
+  if (S.demo) { const ouv = patch.notes && groupOf(S.fiches[fid]) === "U19" ? ouvrirRessenti(S.fiches[fid], patch.notes) : null; S.fiches[fid] = { ...S.fiches[fid], ...patch, ...(ouv ? { rpeOuv: ouv } : {}) }; return; }
   await ecrireFiche(fid, patch);
 }
 

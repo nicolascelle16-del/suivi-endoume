@@ -251,6 +251,7 @@ function accueilCoach() {
     const parJour = {}; for (const [fid, se] of ouiAbs) { const j = jourLong(se.date).split(" ")[0]; (parJour[j] = parJour[j] || []).push(nom(fid)); }
     items.push({ c: "rouge", t: `${ouiAbs.length} « oui » au sondage, absent${ouiAbs.length > 1 ? "s" : ""}`, d: Object.entries(parJour).map(([j, n]) => `${j} : ${n.join(", ")}`).join(" · "), lab: "Voir", go: () => { S.dash = false; S.tab = g; S.view = "list"; S.sub = "presences"; render(); } });
   }
+  if (g === "U19") items.push(...ressentiItems(fs, nom, go));
   const ei = erreursItem(); if (ei) items.push(ei);
   const at = h("section", { class: "acc-sec acc-traiter" }, secT("À traiter cette semaine"));
   if (!items.length) at.append(h("div", { class: "acc-boite acc-rien" }, "✓ Rien à traiter pour l'instant."));
