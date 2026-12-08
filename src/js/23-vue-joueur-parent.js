@@ -7,6 +7,7 @@ function joueurView() {
     return box;
   }
   if (!S.me) { box.append(h("div", { class: "empty" }, "Connecte-toi pour voir ta fiche.")); return box; }
+  if (S.ferme || (S.blocked && S.blocRaison === "gardiens")) { box.append(h("div", { class: "card stack" }, h("h2", { style: "margin:0" }, "Espace gardiens fermé"), h("p", { style: "margin:0" }, "L'espace gardiens du site est fermé. Pour toute question, vois directement avec ton coach."), h("p", { class: "note", style: "margin:0" }, "Tu peux te déconnecter avec le bouton en haut de la page."))); return box; }
   if (S.blocked) { box.append(h("div", { class: "empty" }, "Ce compte a été désactivé par le coach. Si c'est une erreur, contacte-le directement.")); return box; }
   if (S.myFiche === undefined) { box.append(h("p", { class: "note" }, S.slow ? "Les données ne répondent pas encore. La page se mettra à jour seule." : "Chargement de ta fiche…")); return box; }
   if (S.myFiche === null) {

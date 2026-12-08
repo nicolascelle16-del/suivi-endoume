@@ -1,5 +1,5 @@
 /* ---------- tableau de bord coach ---------- */
-const GCOL = { U19: "#e0182d", U10: "#cdbd8f", GB: "#9a8f78" };
+const GCOL = { U19: "#e0182d", U10: "#cdbd8f" };
 const visG = () => Object.keys(GROUPS).filter(g => !S.scope || S.scope.includes(g));
 const dFiches = g => Object.entries(S.fiches).filter(([, f]) => (!g || groupOf(f) === g) && (S.demo || !f.exemple));
 const moisDe = (k, delta) => { const [y, m] = k.split("-").map(Number); const d = new Date(y, m - 1 + delta, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
@@ -41,8 +41,6 @@ function dashAlertes() {
   for (const [fid, n] of Object.entries(ouiAbsents())) if (n >= 2) { const g = groupOf(S.fiches[fid]); out.push({ g, t: `${nom(fid)} a dit oui sans venir ${n} fois`, d: "D'après le sondage WhatsApp et ton appel.", go: go(g, fid) }); }
   const ds = derniereSauvegarde();
   if (!S.scope && (!ds || ds < ilYa(30))) out.push({ g: null, t: "Sauvegarde du mois à faire", d: ds ? `Dernière sauvegarde le ${fmtLong(ds)}.` : "Aucune sauvegarde faite sur cet appareil.", go: () => { exporterTout(); render(); }, lab: "Exporter" });
-  for (const e of carnetList().filter(x => x.date && x.date <= today() && !reflexFaite(x)).sort((a, b) => a.date < b.date ? -1 : 1))
-    out.push({ g: e.groupe, t: `Analyse réflexive à faire : ${e.kind === "match" ? "match" : "séance"} du ${fmtLong(e.date)}`, d: "Carnet BMF", go: () => openCarnet(e.id, e), lab: "Ouvrir" });
   // comptes non reliés : message d'invitation à copier
   for (const g of Object.keys(GROUPS)) {
     const nl = dFiches(g).filter(([fid, f]) => isTemp(fid) && !f.exemple);

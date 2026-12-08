@@ -9,7 +9,7 @@ function roleActuel() {
   if (S.myFiche) return groupOf(S.myFiche) === "U10" ? "parent" : "joueur";
   return "visiteur";
 }
-function ecranActuel() { return S.conf ? "confidentialite" : S.admin ? (S.bmf ? "bmf" : S.dash ? "accueil" : (S.view || "liste") + (S.sub ? "/" + S.sub : "")) : S.me ? "joueur/" + (S.psub || "") : "connexion"; }
+function ecranActuel() { return S.conf ? "confidentialite" : S.admin ? (S.dash ? "accueil" : (S.view || "liste") + (S.sub ? "/" + S.sub : "")) : S.me ? "joueur/" + (S.psub || "") : "connexion"; }
 function journaliser(err, ou) {
   try {
     if (S.demo || !auth.currentUser || JOURNAL.n >= 5) return;

@@ -8,7 +8,7 @@ import asyncio, os, re, shutil, sys, tempfile
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ECRANS = ["login", "dash", "dash10", "list", "fiche", "saisie", "saisiem", "saisie10", "smatch", "pres",
-          "eq", "jacc", "jgb", "jeq", "jradar", "jauto", "p10", "acces", "adj", "adjdash", "adjfiche", "bmfs", "bmfm", "bmfnew", "conf"]
+          "eq", "jacc", "jferme", "jeq", "jradar", "jauto", "p10", "acces", "adj", "adjdash", "adjfiche", "conf"]
 
 # contraste du texte (WCAG AA : 4,5:1, ou 3:1 pour le gros texte) ; la carte joueur, les icônes et les dessins sont exclus
 CONTRASTE = r"""() => {

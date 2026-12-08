@@ -1,4 +1,4 @@
-/* ---------- accueil premium : joueur (U19, gardiens) et coach ----------
+/* ---------- accueil premium : joueur U19 et coach ----------
    La carte joueur n'est PAS redessinée ici : on appelle fcard(), la carte du site, telle quelle. */
 
 /* semaine : du lundi au dimanche */
@@ -35,7 +35,7 @@ const statsGroupe = g => (S.admin || S.demo) ? calculStatsGroupe(g) : ((S.equipe
 function publierStatsGroupes() {
   if (!S.admin || S.scope || S.demo || !S.loaded) return;
   const t = Date.now(); if (S.statsPub && t - S.statsPub < 60000) return; S.statsPub = t;
-  for (const g of ["U19", "GB"]) {
+  for (const g of ["U19"]) {
     const st = calculStatsGroupe(g), cur = (S.equipes[g] || {}).indices;
     if (!st.dist.length || (cur && stable(cur) === stable(st))) continue;
     writeEquipe(g, { indices: st }).catch(() => {});
@@ -280,7 +280,7 @@ function accueilCoach() {
       h("div", { class: "acc-boite acc-cl", style: `--nomw:${Math.max(...vus.map(([fid]) => nom(fid).length)) * 0.95}ch` }, vus.map(([fid, v], i) => h("button", { class: "acc-cr", onclick: go(fid) }, h("span", { class: "acc-cn" + (i < 3 ? " or" : "") }, String(i + 1)), h("span", { class: "acc-cnom" }, nom(fid)),
         h("span", { class: "acc-cb" }, h("i", { class: i === 0 ? "or" : "", style: `width:${v}%` })), h("span", { class: "acc-cv" }, String(v)))))));
   }
-  box.append(h("button", { class: "acc-saisir", onclick: () => { S.dash = false; S.bmf = false; S.tab = g; startSaisie(); const se = seS.find(x => x.date === today()); if (se) { S.saisie.date = se.date; S.saisie.type = se.type; render(); } } }, h("span", { "aria-hidden": "true" }, "+"), "Saisir les notes de la séance"));
+  box.append(h("button", { class: "acc-saisir", onclick: () => { S.dash = false; S.tab = g; startSaisie(); const se = seS.find(x => x.date === today()); if (se) { S.saisie.date = se.date; S.saisie.type = se.type; render(); } } }, h("span", { "aria-hidden": "true" }, "+"), "Saisir les notes de la séance"));
   box.append(signature());
   return box;
 }

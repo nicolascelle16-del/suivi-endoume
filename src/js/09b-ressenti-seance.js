@@ -2,7 +2,7 @@
    S'ouvre pour un joueur dès que le coach a noté sa séance (fiche.rpeOuv = dates d'entraînement notées), jusqu'à 2 jours après.
    Données : fiches/{fid}/ressenti/profil (ce qui motive le joueur : choisi par lui, corrigeable par le coach)
              fiches/{fid}/ressenti/{date} (réponses d'une séance). Le joueur écrit et lit les siennes, le staff lit tout.
-   Charge de séance (méthode de Foster) = RPE × durée en minutes, durée prise dans la séance prévue du carnet BMF (90 min sinon).
+   Charge de séance (méthode de Foster) = RPE × durée en minutes, durée de 90 min par séance.
    Ce ne sont pas des notes : rien n'est montré aux autres joueurs, aucun profil n'est affiché comme une étiquette. */
 const BORG = [[0, "Repos"], [1, "Très très facile"], [2, "Facile"], [3, "Modéré"], [4, "Un peu dur"], [5, "Dur"], [6, "Dur +"], [7, "Très dur"], [8, "Très dur +"], [9, "Presque max"], [10, "Maximal"]];
 const FORMES = [["fatigue", "Fatigué"], ["moyen", "Moyen"], ["forme", "En forme"]];
@@ -23,11 +23,7 @@ const QCIBLE = {
   plaisir: { q: "Quel moment de la séance t'a le plus plu ?", a: ["L'échauffement", "Les exercices", "Le jeu / le match"], b: "Pourquoi ? (facultatif)" },
 };
 const RS_JOURS = 7; // rempli au début de la séance suivante : reste ouvert 7 jours après la séance notée
-const minutesDe = s => { const m = String(s || "").toLowerCase().replace(/\s/g, "").match(/^(\d+)h(\d{0,2})$|^(\d+)(?:min|mn|')?$/); if (!m) return null; return m[1] != null ? +m[1] * 60 + (+m[2] || 0) : +m[3]; };
-function dureeSeance(g, date) {
-  const e = Object.values(S.carnet || {}).find(x => x && x.kind === "seance" && x.groupe === g && x.date === date);
-  return (e && minutesDe(e.duree)) || 90;
-}
+function dureeSeance(g, date) { return 90; }
 /* appelé quand le coach enregistre des notes U19 : ouvre le ressenti pour les entraînements notés récents */
 function ouvrirRessenti(raw, notes) {
   const d0 = ilYa(RS_JOURS), dates = (notes || []).filter(n => n && n.type !== "Match" && typeof n.date === "string" && n.date >= d0 && n.date <= today()).map(n => n.date);
@@ -153,7 +149,7 @@ function ressentiCoachCard(fid, f) {
     t.append(h("tr", {}, h("td", {}, fmtDate(x.date)), h("td", {}, String(x.rpe)), h("td", {}, x.duree + "'"), h("td", {}, h("b", {}, String(x.charge))), h("td", {}, x.plaisir + "/5"), h("td", {}, (FORMES.find(y => y[0] === x.forme) || [, "–"])[1])),
       h("tr", { class: "rs-cible" }, h("td", { colspan: "6" }, h("span", { class: "note" }, `${(MOTIVS[x.prof] || {}).s || ""} · ${Q.q} `), h("b", {}, Q.a[x.a] || "–"), x.b ? ` · « ${x.b} »` : "")));
   }
-  card.append(h("div", { class: "rs-scroll" }, t), h("p", { class: "note", style: "margin:0" }, "Charge = RPE × durée de la séance (méthode de Foster, en unités arbitraires). Durée prise dans ta séance prévue du carnet BMF, 90 min sinon."));
+  card.append(h("div", { class: "rs-scroll" }, t), h("p", { class: "note", style: "margin:0" }, "Charge = RPE × durée de la séance (méthode de Foster, en unités arbitraires). Durée comptée : 90 min par séance."));
   return card;
 }
 /* « À traiter » du coach : alertes de ressenti des U19 (lecture une fois par ouverture) */

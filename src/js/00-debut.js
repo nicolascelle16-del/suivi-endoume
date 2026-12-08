@@ -11,10 +11,12 @@ function whereRef(path, field, val) { const q = fsQuery(fsCol(fs, path), fsWhere
 const DB = { doc: docRef, collection: colRef, where: whereRef };
 const GROUPS = {
   U19: { label: "U19", crit: [["eng","Engagement"],["tech","Technique"],["intel","Intelligence de jeu"],["comp","Comportement"]] },
-  U10: { label: "U10", parent: true, crit: [["plaisir","Plaisir et engagement"],["tech","Technique balle au pied"],["jeu","Compréhension du jeu"],["respect","Respect et écoute"]] },
-  GB:  { label: "Gardiens", crit: [["prise","Prise de balle"],["plac","Placement"],["pied","Jeu au pied"],["comm","Communication"],["cour","Courage"]] }
+  U10: { label: "U10", parent: true, crit: [["plaisir","Plaisir et engagement"],["tech","Technique balle au pied"],["jeu","Compréhension du jeu"],["respect","Respect et écoute"]] }
 };
-/* grilles d'évaluation : entraînement (E) et match (M) ; GROUPS[g].crit = ancienne grille (U19/U10) ou grille unique (Gardiens) */
+/* groupes retirés du site (pôle gardiens fermé en décembre 2026) : leurs fiches sont ignorées */
+const GROUPES_FERMES = new Set(["GB"]);
+const estFerme = f => !!f && GROUPES_FERMES.has(f.groupe);
+/* grilles d'évaluation : entraînement (E) et match (M) ; GROUPS[g].crit = ancienne grille (U19/U10) */
 const GRILLES = {
   U19: {
     E: [["int","Intensité","Répète les efforts, va au duel, ne marche pas dans les exercices."],
@@ -40,15 +42,14 @@ const GRILLES = {
         ["fair","Fair-play","Envers l'adversaire et l'arbitre, qu'on gagne ou qu'on perde."]]
   }
 };
-/* gardiens de but : grille de match spécifique (U19 au poste de gardien et groupe Gardiens) */
+/* gardien de but U19 : grille de match spécifique */
 const GK_M = [["arr","Arrêts","Sort les ballons qu'il doit sortir : réflexes, parades, un contre un."],
   ["sort","Sorties et jeu aérien","Bon timing sur les centres et la profondeur, capte ou repousse proprement."],
   ["plg","Placement","Ferme son angle sur les frappes, gère la profondeur derrière sa défense."],
   ["rel","Relance","Jeu au pied et à la main juste, court ou long au bon moment."],
   ["lead","Leadership et mental","Parle, organise sa défense, réagit après une erreur ou un but encaissé."]];
-GRILLES.GB = { E: GROUPS.GB.crit, M: GK_M };
 const GKK = new Set(GK_M.map(c => c[0]));
-const isGK = f => !!f && (groupOf(f) === "GB" || /gardien/i.test(f.poste || ""));
+const isGK = f => !!f && /gardien/i.test(f.poste || "");
 const mGrid = (g, f) => isGK(f) ? GK_M : GRILLES[g].M;
 const critsJ = (g, type, f) => type === "Match" && isGK(f) ? GK_M : critsOf(g, type);
 const DESC = {}, LABEL = {}, NEWK = {}, OLDK = {};

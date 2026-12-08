@@ -15,8 +15,7 @@ function demoData() {
   };
   return {
     ex1: mk("Joueur exemple A", "U19", { poste: "Milieu axial" }), ex2: mk("Joueur exemple B", "U19", { poste: "Défenseur central" }), ex3: mk("Joueur exemple C", "U19", { poste: "Ailier" }),
-    ex4: mk("Enfant exemple A", "U10"), ex5: mk("Enfant exemple B", "U10"),
-    ex6: mk("Gardien exemple A", "GB", { sousCat: "U16" }), ex7: mk("Gardien exemple B", "GB", { sousCat: "U14" })
+    ex4: mk("Enfant exemple A", "U10"), ex5: mk("Enfant exemple B", "U10")
   };
 }
 
@@ -25,8 +24,7 @@ function demoEquipes() {
     U19: { objectif: "6 séquences de plus de 4 passes par match", defi: { titre: "30 jongles pied faible", detail: "Sans que le ballon touche le sol, devant le coach." },
       hommes: [{ date: "2026-10-18", fid: "ex2", nom: "Joueur exemple B" }, { date: "2026-11-01", fid: "ex1", nom: "Joueur exemple A" }], mois: { fid: "ex3", nom: "Joueur exemple C", label: "octobre 2026" },
       stats: [{ date: "2026-10-18", adv: "Exemple FC", passes: 4, recup: 31, bm: 2, be: 1 }, { date: "2026-11-01", adv: "Exemple AS", passes: 7, recup: 36, bm: 3, be: 0 }] },
-    U10: { objectif: "Écarter le jeu pour créer des espaces", defi: { titre: "Conduite slalom", detail: "Passer les 6 plots sans en toucher un." }, hommes: [{ date: "2026-10-17", fid: "ex4", nom: "Enfant exemple A" }], stats: [] },
-    GB: { objectif: "Relancer à la main vers un joueur libre", hommes: [], stats: [] }
+    U10: { objectif: "Écarter le jeu pour créer des espaces", defi: { titre: "Conduite slalom", detail: "Passer les 6 plots sans en toucher un." }, hommes: [{ date: "2026-10-17", fid: "ex4", nom: "Enfant exemple A" }], stats: [] }
   };
 }
 

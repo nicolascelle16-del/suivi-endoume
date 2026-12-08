@@ -59,9 +59,8 @@ onAuthStateChanged(auth, async u => {
     db.collection("equipe").onSnapshot(snap => { const next = {}; snap.docs.forEach(d => { if (d.exists) next[d.id] = d.data(); }); S.equipes = next; softRender(); }, () => {});
     watchVotes();
     db.collection("seances").onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); S.seances = n; softRender(); }, () => {});
-    db.collection("carnet").onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); S.carnet = n; softRender(); }, () => {});
   } else {
-    try { S.blocked = (await getDoc(fsDoc(fs, "bloques/" + u.uid))).exists(); } catch (e) { S.blocked = false; }
+    try { const bq = await getDoc(fsDoc(fs, "bloques/" + u.uid)); S.blocked = bq.exists(); S.blocRaison = S.blocked ? (bq.data() || {}).raison || "" : ""; } catch (e) { S.blocked = false; }
     if (S.blocked) { clearTimeout(slowT); render(); return; }
     try { const ins = await getDoc(fsDoc(fs, "inscriptions/" + u.uid)); S.myInscription = ins.exists() ? ins.data() : null; } catch (e) {}
     db.doc("objectifs/" + S.me).onSnapshot(os => { if (os.exists) S.objectifs[S.me] = os.data(); softRender(); }, () => {});
@@ -70,6 +69,7 @@ onAuthStateChanged(auth, async u => {
       clearTimeout(slowT); S.slow = false;
       const avant = S.myFiche ? sortedNotes(S.myFiche).length : null;
       S.myRaw = snap.exists ? snap.data() : null;
+      S.ferme = estFerme(S.myRaw); if (S.ferme) S.myRaw = null;
       S.myFiche = S.myRaw ? avecPrive(S.me, S.myRaw) : null;
       chargerPrive();
       if (avant != null && S.myFiche && sortedNotes(S.myFiche).length > avant) notifier("Nouvelle note", "Ton coach vient de te noter. Ouvre ta fiche pour voir.");

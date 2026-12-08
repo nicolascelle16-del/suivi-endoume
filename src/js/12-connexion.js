@@ -15,12 +15,12 @@ function loginView() {
       if (mode === "in") await signInWithEmailAndPassword(auth, email.value.trim(), pass.value);
       else {
         const n = nom.value.trim(); if (!n) { msg.className = "err"; msg.textContent = "Indique ton prénom et ton nom."; go.disabled = false; return; }
-        if (!S.signGroupe) { msg.className = "err"; msg.textContent = "Indique si tu es un joueur U19, un parent U10, un gardien ou un coach adjoint."; go.disabled = false; return; }
+        if (!S.signGroupe) { msg.className = "err"; msg.textContent = "Indique si tu es un joueur U19, un parent U10 ou un coach adjoint."; go.disabled = false; return; }
         if (S.signGroupe === "U19" && !S.signPoste) { msg.className = "err"; msg.textContent = "Choisis ton poste sur le terrain."; go.disabled = false; return; }
         if (!S.signAccord) { msg.className = "err"; msg.textContent = S.signGroupe === "U10" ? "Coche la case d'accord du parent." : "Coche la case d'accord pour continuer."; go.disabled = false; return; }
         S.pendingAccord = true;
         S.pendingSignup = S.signGroupe === "ADJ" ? { nom: n.slice(0, 60), avatar: S.avDraft || AV_DEF, groupe: "U19", role: "adjoint", poste: "" }
-          : { nom: n.slice(0, 60), avatar: S.avDraft || AV_DEF, groupe: S.signGroupe, poste: S.signGroupe === "U19" ? S.signPoste : (S.signGroupe === "GB" ? "Gardien" : "") };
+          : { nom: n.slice(0, 60), avatar: S.avDraft || AV_DEF, groupe: S.signGroupe, poste: S.signGroupe === "U19" ? S.signPoste : "" };
         await createUserWithEmailAndPassword(auth, email.value.trim(), pass.value);
       }
     } catch (err) { S.pendingSignup = null; go.disabled = false; msg.className = "err"; msg.textContent = AUTH_ERR[err && err.code] || "Échec : vérifie ta connexion et réessaie."; }
@@ -33,7 +33,7 @@ function loginView() {
     mode === "up" ? h("label", { class: "field" }, "Prénom et nom", nom) : null,
     mode === "up" ? (() => {
       const posteBox = h("div", { class: "stack", style: "gap:6px", hidden: S.signGroupe !== "U19" }, h("h3", { style: "margin:0" }, "Ton poste"), h("p", { class: "note", style: "margin:0" }, "Touche ton poste sur le terrain (système en 4-3-3)."), postePicker(S.signPoste, v => { S.signPoste = v; }));
-      const gb = [["U19", "Joueur U19"], ["U10", "Parent d'un U10"], ["GB", "Gardien (pôle gardiens)"], ["ADJ", "Coach adjoint U19"]].map(([v, l]) => h("button", { type: "button", class: "opt", "data-g": v, "aria-pressed": String(S.signGroupe === v), onclick: e => { S.signGroupe = v; if (S.majAccord) S.majAccord(); e.currentTarget.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === v))); posteBox.hidden = v !== "U19"; } }, l));
+      const gb = [["U19", "Joueur U19"], ["U10", "Parent d'un U10"], ["ADJ", "Coach adjoint U19"]].map(([v, l]) => h("button", { type: "button", class: "opt", "data-g": v, "aria-pressed": String(S.signGroupe === v), onclick: e => { S.signGroupe = v; if (S.majAccord) S.majAccord(); e.currentTarget.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === v))); posteBox.hidden = v !== "U19"; } }, l));
       return h("div", { class: "stack", style: "gap:10px" }, h("div", { class: "field" }, "Je suis", h("div", { class: "row", style: "gap:6px" }, gb)), posteBox);
     })() : null,
     mode === "up" ? h("div", { class: "stack", style: "gap:8px" }, h("h3", { style: "margin:0" }, "Crée ton avatar"), avatarEditor(S.avDraft, a => { S.avDraft = a; }), h("p", { class: "note", style: "margin:0" }, "Il apparaîtra sur ta carte de joueur. Tu pourras le modifier plus tard.")) : null,
@@ -57,7 +57,7 @@ let renderTimer = null;
 function softRender() {
   const ae = document.activeElement;
   if (ae && (ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || (ae.tagName === "INPUT" && ae.type !== "button"))) return;
-  if (S.view === "saisie" || S.view === "ajout" || (S.bmf && S.bmfEdit)) return;
+  if (S.view === "saisie" || S.view === "ajout") return;
   clearTimeout(renderTimer); renderTimer = setTimeout(render, 30);
 }
 

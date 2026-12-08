@@ -61,7 +61,7 @@ function watchPrive(fid) {
 }
 function poserFiches(raw) {
   S.fichesRaw = raw; const out = {};
-  for (const [fid, f] of Object.entries(raw)) { if (groupOf(f) === "U19") watchPrive(fid); out[fid] = avecPrive(fid, f); }
+  for (const [fid, f] of Object.entries(raw)) { if (estFerme(f)) continue; if (groupOf(f) === "U19") watchPrive(fid); out[fid] = avecPrive(fid, f); }
   S.fiches = out;
   migrerPrive();
 }

@@ -142,14 +142,7 @@ function dashView() {
         h("div", { class: "dk-main" }, h("div", { class: "dk-kpi sm" }, m == null ? "–" : n1(m), h("small", {}, "/5")), h("div", { class: "d-sub" }, `moyenne · ${n} joueur${n > 1 ? "s" : ""}`), sparkSVG(six.map(x => groupMonth(g, x)), GCOL[g])))));
   }
 
-  // carnet BMF et récap
-  if (!S.scope) {
-    const bc = bmfCompteur(), tot = bc.U10.s + bc.U10.m + bc.U19.s + Math.min(1, bc.U19.m) + bc.GB.s + Math.min(1, bc.GB.m) + bc.np, max = 15 + 10 + 5 + 5 + 5;
-    bas.append(h("button", { class: "dk span2", onclick: () => { S.dash = false; S.bmf = true; render(); } }, h("div", { class: "dk-l" }, "Carnet BMF"),
-      h("div", { class: "dk-row" }, ringSVG(tot / max, "#cdbd8f", `${Math.round(tot / max * 100)}%`, `${tot}/${max}`),
-        h("div", { class: "dk-main bmf-mini" }, [["U10 séances", bc.U10.s, 15], ["U10 matchs", bc.U10.m, 10], ["U19", bc.U19.s + Math.min(1, bc.U19.m), 5], ["Gardiens", bc.GB.s + Math.min(1, bc.GB.m), 5]].map(([l, v, mx]) =>
-          h("div", { class: "bm" }, h("span", {}, l), h("div", { class: "track" }, h("div", { class: "fill" + (v >= mx ? " done" : ""), style: `width:${Math.min(100, v / mx * 100)}%` })), h("b", {}, `${v}/${mx}`)))))));
-  }
+  // récap
   if (!S.scope) { bas.append(accordCard()); bas.append(quotaCard()); }
   const rc = h("div", { class: "dk " + (S.scope ? "span4" : "span2") }, h("div", { class: "dk-l" }, "Récap du mois par mail"));
   if (S.dashRecap) rc.append(recapCard(), h("button", { class: "linkbtn", onclick: () => { S.dashRecap = false; render(); } }, "Fermer"));
@@ -216,15 +209,13 @@ function dashZoom(mk, prevMk) {
 
 function coachView() {
   const app = h("div");
-  if (S.scope) { S.bmf = false; if (!S.scope.includes(S.tab)) S.tab = S.scope[0]; }
+  if (S.scope && !S.scope.includes(S.tab)) S.tab = S.scope[0];
   if (S.dash === undefined) S.dash = true;
   app.append(h("div", { class: "tabs", role: "tablist" },
-    h("button", { class: "tab", role: "tab", "aria-selected": String(!!S.dash && !S.bmf), onclick: () => { S.dash = true; S.bmf = false; S.view = "list"; S.sel = null; render(); } }, "Accueil"),
+    h("button", { class: "tab", role: "tab", "aria-selected": String(!!S.dash), onclick: () => { S.dash = true; S.view = "list"; S.sel = null; render(); } }, "Accueil"),
     Object.entries(GROUPS).filter(([k]) => !S.scope || S.scope.includes(k)).map(([k, G]) =>
-    h("button", { class: "tab", role: "tab", "aria-selected": String(!S.dash && !S.bmf && S.tab === k), onclick: () => { S.dash = false; S.bmf = false; S.tab = k; S.view = "list"; S.sel = null; render(); } }, G.label)),
-    S.scope ? null : h("button", { class: "tab", role: "tab", "aria-selected": String(!!S.bmf), onclick: () => { S.dash = false; S.bmf = true; S.view = "list"; S.sel = null; render(); } }, "BMF")));
+    h("button", { class: "tab", role: "tab", "aria-selected": String(!S.dash && S.tab === k), onclick: () => { S.dash = false; S.tab = k; S.view = "list"; S.sel = null; render(); } }, G.label))));
   if (S.scope) app.append(h("p", { class: "note", style: "margin:-6px 0 10px" }, `Accès adjoint ${S.scope.map(g => GROUPS[g].label).join(", ")}. Tes notes comptent pour 1/3 de la note finale.`));
-  if (S.bmf) { app.append(carnetView()); return app; }
   if (S.dash) { app.append(dashView()); return app; }
   if (S.view === "list" && S.sub === "joueurs") { /* liste */ }
 
@@ -247,14 +238,6 @@ function coachView() {
       S.scope ? null : h("button", { class: "btn ghost", onclick: () => { S.view = "ajout"; render(); } }, "Ajouter un joueur"),
       h("button", { class: "btn", disabled: !list.length, onclick: () => startSaisie() }, "Noter une séance"))));
   if (S.flash) { app.append(h("p", { class: "ok" }, S.flash)); S.flash = ""; }
-  if (S.postSaisie && S.postSaisie.g === S.tab && !S.scope) {
-    const ps = S.postSaisie, kind = ps.type === "Match" ? "match" : "seance";
-    const ex = carnetList().find(e => e.groupe === ps.g && e.kind === kind && e.date === ps.date);
-    app.append(h("div", { class: "card row", style: "align-items:center;border-color:var(--or)" },
-      h("span", { style: "flex:1;min-width:200px" }, ex ? (reflexFaite(ex) ? "L'analyse réflexive de cette séance est déjà faite." : `Ton carnet BMF : l'analyse réflexive ${kind === "match" ? "de ce match" : "de cette séance"} t'attend.`) : `Carnet BMF : fais ${kind === "match" ? "la fiche de match" : "l'analyse réflexive"} maintenant, à chaud.`),
-      h("button", { class: "btn small", onclick: () => { S.postSaisie = null; openCarnet(ex ? ex.id : nid(), ex || (kind === "match" ? newMatch(ps.g, ps.date) : newSeance(ps.g, ps.date))); } }, ex ? "Ouvrir" : (kind === "match" ? "Faire la fiche de match" : "Faire l'analyse")),
-      h("button", { class: "linkbtn", onclick: () => { S.postSaisie = null; render(); } }, "Plus tard")));
-  }
   if (!S.loaded && !S.demo) app.append(h("p", { class: "note" }, S.slow ? "Les données ne répondent pas encore. Vérifie ta connexion, la page se mettra à jour seule." : "Chargement des fiches…"));
   if (S.loaded && !list.length) app.append(h("div", { class: "empty" }, `Aucun joueur ${GROUPS[S.tab].label} pour l'instant. Commence par « Ajouter un joueur ».`));
   const grid = h("div", { class: "grid" });
@@ -273,13 +256,6 @@ function coachView() {
   return app;
 }
 
-/* séance du carnet BMF liée à une date */
-function carnetDu(g, date, type) {
-  const e = carnetList().find(x => x.groupe === g && x.date === date && x.kind === (type === "Match" ? "match" : "seance"));
-  if (!e) return null;
-  const ph = PHASES.find(p => p.k === e.phase), pr = ph && ph.p.find(x => String(x[0]) === String(e.principe));
-  return { id: e.id, num: e.num || null, phase: ph ? ph.l : "", principe: pr ? `${pr[0]}. ${pr[1]}` : "", objectif: e.objectif || e.objOffDef || "", adversaire: e.adversaire || "" };
-}
 const joursDepuisNote = f => { const ns = sortedNotes(f); if (!ns.length) return null; return Math.floor((new Date(today()) - new Date(ns[ns.length - 1].date)) / 864e5); };
 function invitationTexte(g, noms) {
   const url = location.origin + location.pathname;
@@ -326,12 +302,6 @@ function saisieView() {
       : "Pas de compo pour cette date. Mets « Non convoqué » aux joueurs que tu n'as pas pris : ils ne seront ni notés ni comptés absents. Astuce : publie la compo dans l'onglet Équipe, la convocation sera reprise toute seule.")));
     ids = [...ids.filter(fid => s.rows[fid].st !== "nc"), ...ids.filter(fid => s.rows[fid].st === "nc")];
   }
-  // lien avec le carnet BMF
-  const th = carnetDu(S.tab, s.date, s.type);
-  if (th) box.append(h("div", { class: "card theme-c" }, h("div", { class: "eq-tl" }, s.type === "Match" ? "Match du carnet BMF" : `Séance du carnet BMF${th.num ? " n°" + th.num : ""}`),
-    h("p", { style: "margin:4px 0 0" }, [th.phase, th.principe].filter(Boolean).join(" · ") || (th.adversaire ? "contre " + th.adversaire : "")),
-    th.objectif ? h("p", { class: "note", style: "margin:4px 0 0" }, "Objectif : " + th.objectif) : null,
-    h("p", { class: "note", style: "margin:4px 0 0" }, "Le thème est enregistré avec les notes de cette séance.")));
   // rotation : joueurs à observer en priorité
   const aObs = ids.filter(fid => s.rows[fid].st === "p" && (() => { const j = joursDepuisNote(S.fiches[fid]); return j == null || j >= 14; })());
   // mode rapide
@@ -419,7 +389,6 @@ function saisieView() {
     if (!rated && !ko) { /* présences seules */ }
     if (!ok && !ko) { save.disabled = false; msg.className = "err"; msg.textContent = "Aucun joueur dans ce groupe."; return; }
     if (ko) { save.disabled = false; msg.className = "err"; msg.textContent = `${ok} fiche${ok > 1 ? "s" : ""} enregistrée${ok > 1 ? "s" : ""}, ${ko} en échec. Réessaie pour celles-là.`; return; }
-    S.postSaisie = { g: S.tab, date: s.date, type: s.type };
     const aMail = notifies.filter(fid => !isTemp(fid) && !(S.fiches[fid] || {}).exemple);
     const auteur = S.scope ? `${((S.coachs[S.me] || {}).nom || "Ton coach").split(" ")[0]}, coach adjoint` : "Coach Nico";
     if (aMail.length) envoyerMails(s.type === "Match" && S.tab !== "U10" ? "match" : "note", aMail, { par: auteur });
@@ -445,11 +414,7 @@ function ajoutView() {
   const code = h("select", { id: "a-code" }, h("option", { value: "" }, "Pas encore de compte : je le relierai plus tard"), pendA.map(([uid, x]) => h("option", { value: uid }, `${x.nom || "Sans nom"}${x.email ? " · " + x.email : ""}`)));
   const nom = h("input", { id: "a-nom", maxlength: "60", placeholder: "Prénom et nom" });
   const grp = h("select", { id: "a-grp" }, Object.entries(GROUPS).map(([k, G]) => h("option", { value: k, selected: k === S.tab }, G.label)));
-  const sous = h("select", { id: "a-sous" }, ["U14", "U16", "U19"].map(x => h("option", { value: x }, x)));
-  const sousF = h("label", { class: "field" }, "Catégorie du gardien", sous);
   const poste = h("input", { id: "a-poste", maxlength: "40", placeholder: "Ex. milieu axial" });
-  const syncSous = () => { sousF.style.display = grp.value === "GB" ? "" : "none"; };
-  grp.onchange = syncSous; syncSous();
   const msg = h("p", { class: "note" });
   const go = h("button", { class: "btn" }, "Créer la fiche");
   go.onclick = async () => {
@@ -457,7 +422,7 @@ function ajoutView() {
     const cid = c || ("j-" + nid());
     if (c && (!SEG.test(c) || c === "." || c === ".." || isTemp(c))) { msg.className = "err"; msg.textContent = "Ce code n'est pas valide : copie-le tel quel depuis la page du joueur."; return; }
     if (!n) { msg.className = "err"; msg.textContent = "Indique le prénom et le nom."; return; }
-    const data = { nom: n.slice(0, 60), groupe: grp.value, sousCat: grp.value === "GB" ? sous.value : "", poste: poste.value.trim().slice(0, 40), objectif: "", notes: [], createdAt: new Date().toISOString() };
+    const data = { nom: n.slice(0, 60), groupe: grp.value, poste: poste.value.trim().slice(0, 40), objectif: "", notes: [], createdAt: new Date().toISOString() };
     go.disabled = true;
     try {
       if (S.demo) { if (S.fiches[cid]) throw new Error("exists"); S.fiches[cid] = data; }
@@ -470,7 +435,7 @@ function ajoutView() {
   };
   box.append(h("div", { class: "card stack" },
     h("label", { class: "field" }, "Compte du joueur (facultatif)", code),
-    h("div", { class: "row" }, h("label", { class: "field", style: "flex:1;min-width:200px" }, "Nom", nom), h("label", { class: "field" }, "Groupe", grp), sousF),
+    h("div", { class: "row" }, h("label", { class: "field", style: "flex:1;min-width:200px" }, "Nom", nom), h("label", { class: "field" }, "Groupe", grp)),
     h("label", { class: "field" }, "Poste (facultatif)", poste),
     h("div", { class: "row" }, go, msg)));
   return box;

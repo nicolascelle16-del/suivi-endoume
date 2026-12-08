@@ -22,7 +22,7 @@ async function linkAccount(fid, uid) {
   return data;
 }
 function exporterTout(archive) {
-  const data = { exporte: new Date().toISOString(), fiches: S.fiches, seances: S.seances, carnet: S.carnet || {}, equipes: S.equipes, votes: S.votes, coachs: S.coachs, inscriptions: S.inscriptions, objectifs: S.objectifs, championnat: S.champ || null };
+  const data = { exporte: new Date().toISOString(), fiches: S.fiches, seances: S.seances, equipes: S.equipes, votes: S.votes, coachs: S.coachs, inscriptions: S.inscriptions, objectifs: S.objectifs, championnat: S.champ || null };
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
   const a = h("a", { href: URL.createObjectURL(blob), download: archive ? `suivi-endoume-archive-saison-${libSaison()}.json` : `suivi-endoume-sauvegarde-${today()}.json` });
   document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -34,7 +34,7 @@ function accesView() {
   if (S.flash) { box.append(h("p", { class: "ok", style: "margin:0" }, S.flash)); S.flash = ""; }
   const ds = derniereSauvegarde();
   box.append(h("div", { class: "card row", style: "align-items:center" }, h("div", { style: "flex:1;min-width:220px" }, h("h3", { style: "margin:0 0 4px" }, "Sauvegarde"),
-    h("p", { class: "note", style: "margin:0" }, `Télécharge toutes les données (fiches, notes, présences, séances, carnet BMF, équipes) dans un fichier. À faire une fois par mois et à garder en privé. ${ds ? "Dernière sauvegarde sur cet appareil : " + fmtLong(ds) + "." : "Pas encore de sauvegarde sur cet appareil."}`)),
+    h("p", { class: "note", style: "margin:0" }, `Télécharge toutes les données (fiches, notes, présences, séances, équipes) dans un fichier. À faire une fois par mois et à garder en privé. ${ds ? "Dernière sauvegarde sur cet appareil : " + fmtLong(ds) + "." : "Pas encore de sauvegarde sur cet appareil."}`)),
     h("button", { class: "btn small", onclick: () => { exporterTout(); render(); } }, "Exporter toutes les données")));
   box.append(h("div", { class: "card row", style: "align-items:center" }, h("div", { style: "flex:1;min-width:220px" }, h("h3", { style: "margin:0 0 4px" }, `Saison ${libSaison()}`),
     h("p", { class: "note", style: "margin:0" }, `Le site affiche la saison en cours (depuis le ${fmtLong(debutSaison())}). Le 1er août, notes, présences et badges repartent à zéro tout seuls : rien n'est effacé, l'ancienne saison reste dans la base. Pense à télécharger l'archive avant.`)),
@@ -63,7 +63,7 @@ function accesView() {
   for (const [uid, x] of pend.filter(([, x]) => x.role !== "adjoint")) {
     const m = h("span", { class: "note" });
     const sel = h("select", { id: "acc-link-" + uid, "aria-label": "Fiche à relier" }, h("option", { value: "" }, free.length ? "Choisir sa fiche…" : "Aucune fiche libre"),
-      ["U19", "U10", "GB"].map(g => { const l = free.filter(([, f]) => groupOf(f) === g); return l.length ? h("optgroup", { label: GROUPS[g].label }, l.map(([fid, f]) => h("option", { value: fid }, f.nom || "Sans nom"))) : null; }));
+      Object.keys(GROUPS).map(g => { const l = free.filter(([, f]) => groupOf(f) === g); return l.length ? h("optgroup", { label: GROUPS[g].label }, l.map(([fid, f]) => h("option", { value: fid }, f.nom || "Sans nom"))) : null; }));
     sel.value = guessFiche(x.nom, x.groupe) || guessFiche(x.nom);
     const lb = h("button", { class: "btn small" }, "Relier");
     lb.onclick = async () => {
