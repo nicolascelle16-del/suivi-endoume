@@ -54,6 +54,21 @@ async function ouvrirPdf(a, btn) {
     btn.textContent = old;
   } catch (e) { if (w) w.close(); btn.textContent = "PDF introuvable : réessaie"; }
 }
+/* bandeau visuel d'un match : logo et nom des deux clubs, score, journée, résultat pour notre équipe */
+function bandeauMatch(g, a) {
+  const c = g === "U19" ? S.champ : null, ms = (c && Array.isArray(c.matchs)) ? c.matchs : [];
+  const m = ms.find(x => a.mj ? x.j === a.mj : x.date === a.date); if (!m) return null;
+  const ME = c.equipe, court = t => (c.noms && c.noms[t]) || t;
+  const logo = t => { const src = (c.logos && c.logos[t]) || (typeof LOGOS !== "undefined" && LOGOS[t]); return src && /^data:image\/(jpeg|png);base64,/.test(src) ? h("img", { src, alt: "", class: "ab-logo" }) : h("span", { class: "ab-logo ab-vide" }, court(t).slice(0, 1)); };
+  const club = t => h("div", { class: "ab-club" + (t === ME ? " ab-moi" : "") }, logo(t), h("span", {}, court(t)));
+  const sc = Array.isArray(m.score) ? m.score : null;
+  let res = "", cls = "";
+  if (sc) { const moi = m.h === ME ? sc[0] : sc[1], eux = m.h === ME ? sc[1] : sc[0]; [res, cls] = moi > eux ? ["Victoire", "v"] : moi < eux ? ["Défaite", "d"] : ["Nul", "n"]; }
+  return h("div", { class: "ana-band" + (cls ? " ab-" + cls : "") },
+    club(m.h),
+    h("div", { class: "ab-mid" }, h("small", {}, `J${m.j} · ${fmtDate(m.date)}`), h("b", { class: "ab-score" }, sc ? `${sc[0]} – ${sc[1]}` : "–"), res ? h("span", { class: "ab-res" }, res) : null),
+    club(m.a));
+}
 function analysesCard(g, asCoach) {
   const eq = S.equipes[g] || {}, list = (Array.isArray(eq.analyses) ? eq.analyses : []).slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
   const card = h("div", { class: "card stack" }, h("h3", { style: "margin:0" }, "Analyses de match"));
@@ -66,7 +81,7 @@ function analysesCard(g, asCoach) {
       const ME = S.champ.equipe, sh = t => (S.champ.noms && S.champ.noms[t]) || t;
       const ms = S.champ.matchs.slice().sort((a, b) => a.j - b.j);
       const sel = h("select", { id: "ana-m-" + g }, h("option", { value: "" }, "Choisir un match de la saison (J1 à J22)"), ms.map((m, i) => h("option", { value: String(i) }, `J${m.j} · ${sh(m.h)} – ${sh(m.a)}${m.score ? " " + m.score.join("-") : ""}`)));
-      sel.onchange = () => { const m = ms[+sel.value]; if (!m) return; date.value = m.date; titre.value = `J${m.j} · ${sh(m.h)} – ${sh(m.a)}${m.score ? ", " + m.score.join("-") : ""}`; };
+      sel.onchange = () => { const m = ms[+sel.value]; if (!m) return; st.mj = m.j; date.value = m.date; titre.value = `J${m.j} · ${sh(m.h)} – ${sh(m.a)}${m.score ? ", " + m.score.join("-") : ""}`; };
       fields.push(h("label", { class: "field", style: "flex:1;min-width:220px" }, "Match", sel));
     }
     const ta = h("textarea", { id: "ana-x-" + g, rows: "10", maxlength: "8000", placeholder: "Ton analyse du match : ce qui s'est passé, pourquoi, ce que tu en retiens, ce que tu changes…" }); ta.value = st.texte;
@@ -91,7 +106,7 @@ function analysesCard(g, asCoach) {
       if (!x && !aPdf) { msg.className = "err"; msg.textContent = "Écris l'analyse ou importe un PDF avant d'enregistrer."; return; }
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) { msg.className = "err"; msg.textContent = "Choisis la date du match."; return; }
       save.disabled = true;
-      const item = { id: st.id || nid(), date: date.value, titre: t.slice(0, 80) || `Match du ${fmtDate(date.value)}`, texte: x.slice(0, 8000), at: new Date().toISOString() };
+      const item = { id: st.id || nid(), ...(st.mj ? { mj: st.mj } : {}), date: date.value, titre: t.slice(0, 80) || `Match du ${fmtDate(date.value)}`, texte: x.slice(0, 8000), at: new Date().toISOString() };
       if (aPdf) item.pdf = fichier ? { nom: fichier.name.slice(0, 120), taille: fichier.size } : st.pdf;
       const next = [...(eq.analyses || []).filter(a => a.id !== item.id), item];
       try {
@@ -113,8 +128,12 @@ function analysesCard(g, asCoach) {
       h("p", { class: "note", style: "margin:0" }, "Les joueurs du groupe peuvent lire les analyses publiées et ouvrir le PDF joint (700 Ko au maximum)."));
   }
   if (!list.length) card.append(h("p", { class: "note", style: "margin:0" }, "Aucune analyse publiée pour l'instant."));
-  for (const a of list) {
-    const item = h("div", { class: "hitem" }, h("div", { class: "hhead" }, h("strong", {}, a.titre || "Match"), h("span", { class: "pill" }, fmtLong(a.date))),
+  for (const [i, a] of list.entries()) {
+    // chaque analyse = un bandeau du match (logos + score) qui s'ouvre ; la plus récente est ouverte
+    const band = bandeauMatch(g, a);
+    const item = h("details", { class: "hitem ana-item", open: i === 0 || (S.anaOuv && S.anaOuv[a.id]) || null, ontoggle: e => { S.anaOuv = { ...(S.anaOuv || {}), [a.id]: e.target.open }; } },
+      h("summary", {}, band || h("div", { class: "hhead" }, h("strong", {}, a.titre || "Match"), h("span", { class: "pill" }, fmtLong(a.date)))),
+      band ? h("div", { class: "hhead" }, h("strong", {}, a.titre || "Match"), h("span", { class: "pill" }, fmtLong(a.date))) : null,
       a.texte ? h("div", { class: "com-text", style: "white-space:pre-wrap" }, a.texte) : null);
     if (a.pdf) { const b = h("button", { class: "btn ghost small ana-ouvrir" }, `Ouvrir en plein écran · ${tailleLib(a.pdf.taille || 0)}`); b.onclick = () => ouvrirPdf(a, b); item.append(apercuPdf(a), h("div", { class: "row" }, b)); }
     if (asCoach) {

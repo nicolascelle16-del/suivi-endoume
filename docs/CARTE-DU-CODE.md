@@ -62,16 +62,16 @@ Utilisé par : 13, 19, 23b
 ### `05-badges-et-records.js` — badges et records (128 lignes)
 Définit : `badges`, `records`, `badgesBox`, `LOGOS`
 Utilise : 00 (S, critsForNote, isGK) ; 01 (esc, groupOf, h, noteAvg, sortedNotes, today) ; 09 (coachRef) ; 16 (compteAssid, mean, monthKey)
-Utilisé par : 06, 19, 23
+Utilisé par : 06, 07, 19, 23
 
 ### `06-championnat-u19.js` — championnat U19 (35 lignes)
 Définit : `champView`
 Utilise : 00 (S) ; 01 (fmtDate, h) ; 05 (LOGOS)
 Utilisé par : 13
 
-### `07-analyses-de-match.js` — analyses de match (132 lignes)
-Définit : `PDF_MAX`, `tailleLib`, `lirePdf`, `donneesPdf`, `chargerPdfjs`, `apercuPdf`, `ouvrirPdf`, `analysesCard`
-Utilise : 00 (S) ; 01 (fmtLong, h, nid, today) ; 13 (writeEquipe) ; 20 (sel) ; 27 (render)
+### `07-analyses-de-match.js` — analyses de match (151 lignes)
+Définit : `PDF_MAX`, `tailleLib`, `lirePdf`, `donneesPdf`, `chargerPdfjs`, `apercuPdf`, `ouvrirPdf`, `bandeauMatch`, `analysesCard`
+Utilise : 00 (S) ; 01 (fmtLong, h, nid, today) ; 05 (LOGOS) ; 13 (writeEquipe) ; 20 (sel) ; 27 (render)
 Utilisé par : 13
 
 ### `08-votes.js` — votes (112 lignes)
@@ -229,6 +229,7 @@ Utilise : 00 (DB, GROUPS, S) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 
 - `badges` → 05-badges-et-records.js
 - `badgesBox` → 05-badges-et-records.js
 - `badgesVus` → 23-vue-joueur-parent.js
+- `bandeauMatch` → 07-analyses-de-match.js
 - `BMF_OBJ` → 20-carnet-bmf.js
 - `bmfCompteur` → 20-carnet-bmf.js
 - `bmfStatut` → 20-carnet-bmf.js
