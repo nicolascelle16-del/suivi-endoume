@@ -756,3 +756,7 @@ button.card:hover { border-color: var(--or); }
 .ab-v .ab-res{color:#2fa35a}.ab-d .ab-res{color:var(--rouge)}.ab-n .ab-res{color:var(--or)}
 .ana-item[open]>summary .ana-band{border-color:var(--or)}
 .ana-item>.hhead{margin-top:8px}
+
+/* relance des auto-évaluations : confirmation et bouton désactivé le reste de la journée */
+.acc-li-t .acc-ok{display:block;margin-top:4px;color:#3fb26a;font-size:12.5px;font-weight:600}
+.acc-act.acc-fait{color:#3fb26a;cursor:default;opacity:1}

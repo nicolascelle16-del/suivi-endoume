@@ -159,7 +159,7 @@ Définit : `joueurView`, `vuLe`, `installEvt`, `enAppli`, `badgesVus`, `semaineC
 Utilise : 00 (GROUPS, S) ; 01 (groupOf, h, sortedNotes, today) ; 02 (avatarEditor) ; 03 (saveAvatar) ; 05 (badges) ; 08 (watchBulletins) ; 09 (MASQUE_DEBUT, autoAFaire, masquerNotes, watchAutos) ; 09 (ressentiCard) ; 11 (monCompteCard) ; 12 (softRender) ; 13 (equipeView) ; 17 (seancesOf) ; 19 (ficheView) ; 23 (accueilJoueur) ; 27 (render)
 Utilisé par : 13, 23b, 27, 29
 
-### `23b-accueil-premium.js` — accueil premium : joueur (U19, gardiens) et coach (272 lignes)
+### `23b-accueil-premium.js` — accueil premium : joueur (U19, gardiens) et coach (286 lignes)
 Définit : `finSem`, `numSemaine`, `libSemaine`, `nomCourt`, `critsEnt`, `notesEnt`, `indiceA`, `serieIndice`, `calculStatsGroupe`, `statsGroupe`, `publierStatsGroupes`, `objectifSemaine`, `secT`, `coche`, `courbeIndice`, `radarAcc`, `prochainMatch`, `signature`, `accueilJoueur`, `objectifCoachCard`, `accueilCoach`
 Utilise : 00 (DESC, GRILLES, GROUPS, S, isOldNote, isTemp, mGrid) ; 01 (critAvg, groupOf, h, n1, noteAvg, sortedNotes, today) ; 04 (fcard, stable) ; 09 (autoAFaire, lundiDe, masquerNotes, plusJours, watchAutos) ; 09 (ressentiItems) ; 13 (writeEquipe) ; 15 (nomsDistincts) ; 16 (compteAssid, mean) ; 17 (ditOf, jourLong) ; 19 (MAIL_URL, envoyerMails, writeFiche) ; 20 (sel) ; 21 (dFiches, presRange, visG) ; 22 (startSaisie) ; 23 (semaineCard) ; 24 (RLAB, moyCrit) ; 26 (erreursItem) ; 27 (render)
 Utilisé par : 19, 22, 23

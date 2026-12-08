@@ -236,8 +236,22 @@ function accueilCoach() {
   const go = fid => () => { S.dash = false; S.tab = g; S.view = "fiche"; S.sel = fid; render(); };
   if (g !== "U10") {
     const manq = fs.filter(([fid, f]) => !isTemp(fid) && !f.exemple && (watchAutos(fid), autoAFaire(f, S.autos[fid] || []).todo.length > 0)).map(([fid]) => fid);
-    if (manq.length) items.push({ c: "or", t: `${manq.length} auto-évaluation${manq.length > 1 ? "s" : ""} manquante${manq.length > 1 ? "s" : ""}`, d: manq.map(nom).join(", "), lab: MAIL_URL ? "Relancer" : "Voir",
-      go: MAIL_URL ? async () => { const r = await envoyerMails("auto", manq); S.flash = r && r.ok ? `Rappel envoyé par mail à ${r.sent} joueur${r.sent > 1 ? "s" : ""}.` : "L'envoi du rappel a échoué. Réessaie plus tard."; render(); } : () => { S.dash = false; S.tab = g; S.view = "list"; S.sub = "joueurs"; render(); } });
+    if (manq.length) {
+      // dernière relance gardée dans equipe/{g} : visible sur tous les appareils, une seule relance par jour
+      const rl = (S.equipes[g] || {}).relanceAuto, dejaAuj = !!(rl && rl.at && rl.at.slice(0, 10) === today());
+      const heure = rl && rl.at ? new Date(rl.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h") : "";
+      const detail = rl && rl.at ? h("span", { class: "acc-ok" }, dejaAuj ? `✓ Relance envoyée aujourd'hui à ${heure} à ${rl.n} joueur${rl.n > 1 ? "s" : ""}. Prochaine relance possible demain.` : `Dernière relance : ${fmtDate(rl.at.slice(0, 10))} à ${heure} (${rl.n} joueur${rl.n > 1 ? "s" : ""}).`) : null;
+      items.push({ c: "or", t: `${manq.length} auto-évaluation${manq.length > 1 ? "s" : ""} manquante${manq.length > 1 ? "s" : ""}`, d: manq.map(nom).join(", "), detail,
+        lab: MAIL_URL ? (dejaAuj ? "✓ Relancé" : "Relancer") : "Voir", off: MAIL_URL && dejaAuj,
+        go: MAIL_URL ? async e => {
+          const b = e && e.currentTarget; if (dejaAuj || (b && b.disabled)) return;
+          if (b) { b.disabled = true; b.textContent = "Envoi…"; }
+          const r = await envoyerMails("auto", manq);
+          if (r && r.ok) { try { await writeEquipe(g, { relanceAuto: { at: new Date().toISOString(), n: r.sent || manq.length } }); } catch (err) {} S.flash = `✓ Rappel envoyé par mail à ${r.sent} joueur${r.sent > 1 ? "s" : ""}.`; }
+          else S.flash = "L'envoi du rappel a échoué. Réessaie plus tard.";
+          render();
+        } : () => { S.dash = false; S.tab = g; S.view = "list"; S.sub = "joueurs"; render(); } });
+    }
   }
   for (const [fid, f] of fs) {
     const se = serieIndice(f, 4).map(x => x.v);
@@ -256,7 +270,7 @@ function accueilCoach() {
   const at = h("section", { class: "acc-sec acc-traiter" }, secT("À traiter cette semaine"));
   if (!items.length) at.append(h("div", { class: "acc-boite acc-rien" }, "✓ Rien à traiter pour l'instant."));
   else at.append(h("div", { class: "acc-boite acc-list" }, items.map(it => h("div", { class: "acc-li" }, h("i", { class: "acc-pt " + it.c, "aria-hidden": "true" }),
-    h("div", { class: "acc-li-t" }, h("b", {}, it.t), h("span", {}, it.d), it.detail || null), h("button", { class: "linkbtn acc-act", onclick: it.go }, it.lab)))));
+    h("div", { class: "acc-li-t" }, h("b", {}, it.t), h("span", {}, it.d), it.detail || null), h("button", { class: "linkbtn acc-act" + (it.off ? " acc-fait" : ""), onclick: it.go, disabled: it.off || null }, it.lab)))));
   box.append(at);
   // classement de l'indice
   const cl = fs.map(([fid, f]) => [fid, indiceA(f, today())]).filter(x => x[1] != null).sort((a, b) => b[1] - a[1]);
