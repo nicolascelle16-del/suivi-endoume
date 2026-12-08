@@ -38,7 +38,7 @@ service cloud.firestore {
         && (!('accord' in request.resource.data) || request.resource.data.accord == true)
         && (!('role' in request.resource.data) || request.resource.data.role == 'adjoint')
         && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
-        && (!('groupe' in request.resource.data) || request.resource.data.groupe in ['U19', 'U10', 'GB'])
+        && (!('groupe' in request.resource.data) || request.resource.data.groupe in ['U19', 'U10'])
         && (!('poste' in request.resource.data) || (request.resource.data.poste is string && request.resource.data.poste.size() <= 40));
       allow delete: if isCoach();
     }
@@ -76,7 +76,7 @@ service cloud.firestore {
       allow delete: if isCoach();
     }
     match /carnet/{id} {
-      allow read, write: if isCoach();
+      allow read, write: if false;
     }
     match /seances/{sid} {
       allow read: if isCoach() || isAdj(resource.data.groupe);
