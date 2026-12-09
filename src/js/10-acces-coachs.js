@@ -18,7 +18,6 @@ async function linkAccount(fid, uid) {
   if (ins && ins.accordAt) data.accordAt = String(ins.accordAt).slice(0, 40);
   const ref = S.db.doc("fiches/" + uid); if ((await ref.get()).exists) throw new Error("exists");
   await ref.set(data); await S.db.doc("fiches/" + fid).delete(); await S.db.doc("inscriptions/" + uid).delete();
-  for (const [sid, se] of Object.entries(S.seances)) { const d = ditOf(se); if (fid in d) { const n = { ...d, [uid]: d[fid] }; delete n[fid]; try { await S.db.doc("seances/" + sid).update({ dit: n }); } catch (e) {} } }
   return data;
 }
 function exporterTout(archive) {

@@ -6,27 +6,6 @@ const moisDe = (k, delta) => { const [y, m] = k.split("-").map(Number); const d 
 const avgNotes = (list, g) => mean(list.map(n => noteAvg(n, g)).filter(v => v != null));
 function groupMonth(g, mk) { const v = []; for (const [, f] of dFiches(g)) for (const n of sortedNotes(f)) if (monthKey(n.date) === mk) { const a = noteAvg(n, g); if (a != null) v.push(a); } return mean(v); }
 function presRange(g, from, to) { let ok = 0, n = 0; for (const [, f] of dFiches(g)) for (const p of (Array.isArray(f.presences) ? f.presences : []).filter(compteAssid)) if (p && typeof p.date === "string" && p.date >= from && (!to || p.date <= to)) { n++; if (p.p) ok++; } return n ? ok / n : null; }
-function fiabilite(g) {
-  let venu = 0, total = 0;
-  for (const [, se] of Object.entries(S.seances)) {
-    if (!se || (g && se.groupe !== g)) continue;
-    for (const [fid, oui] of Object.entries(ditOf(se))) {
-      if (!oui || !S.fiches[fid]) continue;
-      const pr = (S.fiches[fid].presences || []).find(p => p && p.date === se.date && p.type === se.type);
-      if (!pr) continue; total++; if (pr.p) venu++;
-    }
-  }
-  return { rate: total ? venu / total : null, total };
-}
-function ouiAbsents() {
-  const c = {};
-  for (const [, se] of Object.entries(S.seances)) for (const [fid, oui] of Object.entries(ditOf(se))) {
-    if (!oui || !S.fiches[fid]) continue;
-    const pr = (S.fiches[fid].presences || []).find(p => p && p.date === se.date && p.type === se.type);
-    if (pr && !pr.p) c[fid] = (c[fid] || 0) + 1;
-  }
-  return c;
-}
 function dashAlertes() {
   const out = [], nom = fid => (S.fiches[fid] && S.fiches[fid].nom) || "?";
   const go = (g, fid) => () => { S.dash = false; S.tab = g; if (fid) { S.view = "fiche"; S.sel = fid; } else { S.view = "list"; S.sub = "joueurs"; } render(); };
@@ -38,7 +17,6 @@ function dashAlertes() {
   const att = Object.keys(S.inscriptions).filter(u => !S.fiches[u] && !S.coachs[u]);
   if (att.length) out.push({ g: null, t: `${att.length} compte${att.length > 1 ? "s" : ""} en attente de liaison`, d: att.map(u => (S.inscriptions[u].nom || "") + (S.inscriptions[u].role === "adjoint" ? " (adjoint U19, à valider)" : "")).filter(Boolean).join(", "), go: () => { S.dash = false; S.view = "list"; S.sub = "acces"; render(); }, lab: "Relier" });
   // a dit oui mais pas venu (2 fois ou plus)
-  for (const [fid, n] of Object.entries(ouiAbsents())) if (n >= 2) { const g = groupOf(S.fiches[fid]); out.push({ g, t: `${nom(fid)} a dit oui sans venir ${n} fois`, d: "D'après le sondage WhatsApp et ton appel.", go: go(g, fid) }); }
   const ds = derniereSauvegarde();
   if (!S.scope && (!ds || ds < ilYa(30))) out.push({ g: null, t: "Sauvegarde du mois à faire", d: ds ? `Dernière sauvegarde le ${fmtLong(ds)}.` : "Aucune sauvegarde faite sur cet appareil.", go: () => { exporterTout(); render(); }, lab: "Exporter" });
   // comptes non reliés : message d'invitation à copier

@@ -36,7 +36,6 @@ onAuthStateChanged(auth, async u => {
         if (S.view === "fiche" && !S.fiches[S.sel]) { S.view = "list"; S.sel = null; }
         softRender();
       }, err => { clearTimeout(slowT); S.loaded = true; render(); document.getElementById("app").append(h("p", { class: "err" }, "Impossible de lire les fiches pour l'instant.")); });
-      DB.where("seances", "groupe", g).onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); parG.seances[g] = n; S.seances = merge("seances"); softRender(); }, () => {});
       DB.where("votes", "groupe", g).onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); parG.votes[g] = n; S.votes = merge("votes"); softRender(); }, () => {});
       db.doc("equipe/" + g).onSnapshot(es => { if (es.exists) S.equipes[g] = es.data(); else delete S.equipes[g]; softRender(); }, () => {});
     }
@@ -58,7 +57,6 @@ onAuthStateChanged(auth, async u => {
     db.doc("championnat/u19").onSnapshot(cs => { S.champ = cs.exists ? cs.data() : null; softRender(); }, () => {});
     db.collection("equipe").onSnapshot(snap => { const next = {}; snap.docs.forEach(d => { if (d.exists) next[d.id] = d.data(); }); S.equipes = next; softRender(); }, () => {});
     watchVotes();
-    db.collection("seances").onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); S.seances = n; softRender(); }, () => {});
   } else {
     try { const bq = await getDoc(fsDoc(fs, "bloques/" + u.uid)); S.blocked = bq.exists(); S.blocRaison = S.blocked ? (bq.data() || {}).raison || "" : ""; } catch (e) { S.blocked = false; }
     if (S.blocked) { clearTimeout(slowT); render(); return; }

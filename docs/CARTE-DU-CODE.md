@@ -38,11 +38,11 @@ Règles du serveur : `serveur/firestore.rules`. Mails : `serveur/mails-apps-scri
 ### `00-debut.js` —  (79 lignes)
 Définit : `FIREBASE_CONFIG`, `fbApp`, `wrapDoc`, `docRef`, `colRef`, `whereRef`, `DB`, `GROUPS`, `GROUPES_FERMES`, `estFerme`, `GRILLES`, `GK_M`, `GKK`, `isGK`, `mGrid`, `critsJ`, `DESC`, `critsOf`, `isOldNote`, `critsForNote`, `critLabel`, `LEVELS`, `SEG`, `isTemp`, `S`
 Utilise : 01 (h)
-Utilisé par : 02, 03, 04, 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 23b, 24, 25, 26, 26b, 27, 28, 29
+Utilisé par : 02, 03, 04, 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, 14, 15, 16, 18, 19, 21, 22, 23, 23b, 24, 25, 26, 26b, 27, 28, 29
 
 ### `01-petits-outils.js` — petits outils (72 lignes)
 Définit : `h`, `esc`, `today`, `fmtDate`, `fmtLong`, `nid`, `groupOf`, `byDate`, `rawNotes`, `adjNotes`, `POIDS`, `combineNotes`, `debutSaison`, `libSaison`, `dansSaison`, `sortedNotes`, `sortedNotesTout`, `noteAvg`, `critAvg`, `overall`, `n1`, `initials`, `ABBR`, `stars`
-Utilisé par : 00, 02, 03, 04, 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 23b, 24, 25, 26, 26b, 27, 29
+Utilisé par : 00, 02, 03, 04, 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, 14, 15, 16, 18, 19, 21, 22, 23, 23b, 24, 25, 26, 26b, 27, 29
 
 ### `02-avatar.js` — avatar (143 lignes)
 Définit : `AV`, `AV_DEF`, `avClean`, `hx`, `toHex`, `mixC`, `CREST_S`, `avSeq`, `avatarSVG`, `avatarNode`, `avatarEditor`
@@ -89,9 +89,9 @@ Définit : `BORG`, `FORMES`, `MOTIVS`, `QCIBLE`, `RS_JOURS`, `dureeSeance`, `ouv
 Utilise : 00 (S, isTemp) ; 01 (fmtDate, groupOf, h, today) ; 09 (lundiDe, plusJours) ; 12 (softRender) ; 17 (ilYa) ; 27 (render)
 Utilisé par : 08, 09, 19, 22, 23, 23b
 
-### `10-acces-coachs.js` — accès (coachs et comptes en attente) (131 lignes)
+### `10-acces-coachs.js` — accès (coachs et comptes en attente) (130 lignes)
 Définit : `normName`, `guessFiche`, `linkAccount`, `exporterTout`, `derniereSauvegarde`, `accesView`, `POSTES_433`, `ABR_P`, `postePicker`
-Utilise : 00 (GROUPS, S, isTemp) ; 01 (groupOf, h, today) ; 02 (avatarNode) ; 17 (ditOf) ; 27 (render)
+Utilise : 00 (GROUPS, S, isTemp) ; 01 (groupOf, h, today) ; 02 (avatarNode) ; 27 (render)
 Utilisé par : 04, 12, 19, 21, 22
 
 ### `11-compte-relie.js` — compte relié : gestion coach (58 lignes)
@@ -124,14 +124,13 @@ Définit : `SER`, `MOIS`, `monthKey`, `monthLab`, `mean`, `compteAssid`, `matchS
 Utilise : 00 (DESC, GRILLES, GROUPS, S, isGK, mGrid) ; 01 (ABBR, dansSaison, fmtDate, groupOf, h, n1, noteAvg, sortedNotes) ; 27 (render)
 Utilisé par : 04, 05, 09, 18, 19, 21, 22, 23b, 24, 25
 
-### `17-sondage-whatsapp.js` — réponses au sondage WhatsApp (saisies par le coach) (51 lignes)
-Définit : `jourLong`, `seanceTitre`, `ilYa`, `seancesOf`, `ditOf`, `seancesCoachCard`
-Utilise : 00 (S) ; 01 (groupOf, h, nid, today) ; 27 (render)
-Utilisé par : 09, 09b, 10, 18, 21, 22, 23, 23b
+### `17-sondage-whatsapp.js` — petites fonctions de date (le sondage WhatsApp a été retiré en décembre 2026) (3 lignes)
+Définit : `jourLong`, `ilYa`
+Utilisé par : 09, 09b, 21, 22
 
-### `18-presences-coach.js` — présences (coach) (94 lignes)
+### `18-presences-coach.js` — présences (coach) (93 lignes)
 Définit : `presencesView`, `chart`
-Utilise : 00 (S) ; 01 (fmtDate, groupOf, h, n1, noteAvg, sortedNotes, today) ; 02 (avatarNode) ; 16 (compteAssid, showTip, tipBox) ; 17 (seancesCoachCard) ; 27 (render)
+Utilise : 00 (S) ; 01 (fmtDate, groupOf, h, n1, noteAvg, sortedNotes, today) ; 02 (avatarNode) ; 16 (compteAssid, showTip, tipBox) ; 27 (render)
 Utilisé par : 19, 22
 
 ### `19-fiche-detaillee.js` — fiche détaillée (joueur, parent ou coach) (172 lignes)
@@ -139,24 +138,24 @@ Définit : `ficheView`, `MAIL_URL`, `envoyerMails`, `lireQuota`, `writeFiche`
 Utilise : 00 (GRILLES, GROUPS, LEVELS, S, critLabel, critsForNote, isOldNote, isTemp…) ; 01 (adjNotes, critAvg, fmtDate, fmtLong, groupOf, h, n1, noteAvg…) ; 02 (avatarEditor) ; 03 (saveAvatar) ; 04 (fcard) ; 05 (badgesBox, records) ; 09 (autoCard, ecrireFiche, watchAutos) ; 09 (ressentiCoachCard) ; 10 (linkAccount) ; 11 (compteCard) ; 12 (softRender) ; 14 (objectifCard) ; 16 (mean, saisonCard) ; 18 (chart) ; 23 (objectifCoachCard) ; 24 (profilCard) ; 27 (render)
 Utilisé par : 11, 21, 22, 23, 23b, 25
 
-### `21-tableau-de-bord-coach.js` — tableau de bord coach (91 lignes)
-Définit : `GCOL`, `visG`, `dFiches`, `moisDe`, `avgNotes`, `groupMonth`, `presRange`, `fiabilite`, `ouiAbsents`, `dashAlertes`, `dashLineChart`
-Utilise : 00 (GROUPS, S, isTemp) ; 01 (groupOf, h, noteAvg, sortedNotes) ; 09 (autoMissing, watchAutos) ; 10 (derniereSauvegarde, exporterTout) ; 16 (compteAssid, mean, monthKey) ; 17 (ditOf, ilYa) ; 19 (MAIL_URL, envoyerMails) ; 22 (invitationTexte, joursDepuisNote) ; 27 (render)
+### `21-tableau-de-bord-coach.js` — tableau de bord coach (69 lignes)
+Définit : `GCOL`, `visG`, `dFiches`, `moisDe`, `avgNotes`, `groupMonth`, `presRange`, `dashAlertes`, `dashLineChart`
+Utilise : 00 (GROUPS, S, isTemp) ; 01 (groupOf, h, noteAvg, sortedNotes) ; 09 (autoMissing, watchAutos) ; 10 (derniereSauvegarde, exporterTout) ; 16 (compteAssid, mean, monthKey) ; 17 (ilYa) ; 19 (MAIL_URL, envoyerMails) ; 22 (invitationTexte, joursDepuisNote) ; 27 (render)
 Utilisé par : 22, 23b, 25
 
-### `22-tableau-de-bord-visuel.js` — tableau de bord visuel (443 lignes)
-Définit : `quotaCard`, `accordStaff`, `accordCard`, `ringSVG`, `sparkSVG`, `donutSondage`, `CAT_AL`, `catOf`, `dashView`, `dashZoom`, `coachView`, `joursDepuisNote`, `invitationTexte`, `startSaisie`, `saisieView`, `writeFicheQuiet`, `ajoutView`
-Utilise : 00 (GRILLES, GROUPS, LEVELS, S, SEG, critLabel, critsForNote, critsJ…) ; 01 (adjNotes, critAvg, fmtDate, groupOf, h, n1, nid, overall…) ; 02 (avatarNode) ; 09 (autoMissing, ecrireFiche, watchAutos) ; 09 (ouvrirRessenti) ; 10 (accesView) ; 13 (equipeView) ; 16 (mean, monthKey) ; 17 (ditOf, ilYa, jourLong, seanceTitre, seancesOf) ; 18 (presencesView) ; 19 (envoyerMails, ficheView, lireQuota) ; 21 (GCOL, avgNotes, dFiches, dashAlertes, dashLineChart, fiabilite, groupMonth, moisDe…) ; 23 (accueilCoach) ; 25 (recapCard) ; 27 (render)
+### `22-tableau-de-bord-visuel.js` — tableau de bord visuel (415 lignes)
+Définit : `quotaCard`, `accordStaff`, `accordCard`, `ringSVG`, `sparkSVG`, `CAT_AL`, `catOf`, `dashView`, `dashZoom`, `coachView`, `joursDepuisNote`, `invitationTexte`, `startSaisie`, `saisieView`, `writeFicheQuiet`, `ajoutView`
+Utilise : 00 (GRILLES, GROUPS, LEVELS, S, SEG, critLabel, critsForNote, critsJ…) ; 01 (adjNotes, critAvg, fmtDate, groupOf, h, n1, nid, overall…) ; 02 (avatarNode) ; 09 (autoMissing, ecrireFiche, watchAutos) ; 09 (ouvrirRessenti) ; 10 (accesView) ; 13 (equipeView) ; 16 (mean, monthKey) ; 17 (ilYa, jourLong) ; 18 (presencesView) ; 19 (envoyerMails, ficheView, lireQuota) ; 21 (GCOL, avgNotes, dFiches, dashAlertes, dashLineChart, groupMonth, moisDe, presRange…) ; 23 (accueilCoach) ; 25 (recapCard) ; 27 (render)
 Utilisé par : 21, 23b, 27
 
-### `23-vue-joueur-parent.js` — vue joueur / parent (111 lignes)
+### `23-vue-joueur-parent.js` — vue joueur / parent (108 lignes)
 Définit : `joueurView`, `vuLe`, `installEvt`, `enAppli`, `badgesVus`, `semaineCard`, `marquerVu`, `votesOuverts`, `nouveautes`, `notifier`, `psubtabs`
-Utilise : 00 (GROUPS, S) ; 01 (groupOf, h, sortedNotes, today) ; 02 (avatarEditor) ; 03 (saveAvatar) ; 05 (badges) ; 08 (watchBulletins) ; 09 (MASQUE_DEBUT, autoAFaire, masquerNotes, watchAutos) ; 09 (ressentiCard) ; 11 (monCompteCard) ; 12 (softRender) ; 13 (equipeView) ; 17 (seancesOf) ; 19 (ficheView) ; 23 (accueilJoueur) ; 27 (render)
+Utilise : 00 (GROUPS, S) ; 01 (groupOf, h, sortedNotes, today) ; 02 (avatarEditor) ; 03 (saveAvatar) ; 05 (badges) ; 08 (watchBulletins) ; 09 (MASQUE_DEBUT, autoAFaire, masquerNotes, watchAutos) ; 09 (ressentiCard) ; 11 (monCompteCard) ; 12 (softRender) ; 13 (equipeView) ; 19 (ficheView) ; 23 (accueilJoueur) ; 27 (render)
 Utilisé par : 13, 23b, 27, 29
 
-### `23b-accueil-premium.js` — accueil premium : joueur U19 et coach (286 lignes)
+### `23b-accueil-premium.js` — accueil premium : joueur U19 et coach (283 lignes)
 Définit : `finSem`, `numSemaine`, `libSemaine`, `nomCourt`, `critsEnt`, `notesEnt`, `indiceA`, `serieIndice`, `calculStatsGroupe`, `statsGroupe`, `publierStatsGroupes`, `objectifSemaine`, `secT`, `coche`, `courbeIndice`, `radarAcc`, `prochainMatch`, `signature`, `accueilJoueur`, `objectifCoachCard`, `accueilCoach`
-Utilise : 00 (DESC, GRILLES, GROUPS, S, isOldNote, isTemp, mGrid) ; 01 (critAvg, groupOf, h, n1, noteAvg, sortedNotes, today) ; 04 (fcard, stable) ; 09 (autoAFaire, lundiDe, masquerNotes, plusJours, watchAutos) ; 09 (ressentiItems) ; 13 (writeEquipe) ; 15 (nomsDistincts) ; 16 (compteAssid, mean) ; 17 (ditOf, jourLong) ; 19 (MAIL_URL, envoyerMails, writeFiche) ; 21 (dFiches, presRange, visG) ; 22 (startSaisie) ; 23 (semaineCard) ; 24 (RLAB, moyCrit) ; 26 (erreursItem) ; 27 (render)
+Utilise : 00 (DESC, GRILLES, GROUPS, S, isOldNote, isTemp, mGrid) ; 01 (critAvg, groupOf, h, n1, noteAvg, sortedNotes, today) ; 04 (fcard, stable) ; 09 (autoAFaire, lundiDe, masquerNotes, plusJours, watchAutos) ; 09 (ressentiItems) ; 13 (writeEquipe) ; 15 (nomsDistincts) ; 16 (compteAssid, mean) ; 19 (MAIL_URL, envoyerMails, writeFiche) ; 21 (dFiches, presRange, visG) ; 22 (startSaisie) ; 23 (semaineCard) ; 24 (RLAB, moyCrit) ; 26 (erreursItem) ; 27 (render)
 Utilisé par : 19, 22, 23
 
 ### `24-profil-araignee.js` — profil en araignée : coach et auto (50 lignes)
@@ -182,13 +181,13 @@ Utilisé par : 23b, 27
 ### `27-rendu.js` — rendu (19 lignes)
 Définit : `render`
 Utilise : 00 (S) ; 01 (h) ; 22 (coachView) ; 23 (joueurView) ; 26 (showConf) ; 26 (journaliser)
-Utilisé par : 03, 07, 08, 09, 09b, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 23b, 24, 25, 26, 26b, 29
+Utilisé par : 03, 07, 08, 09, 09b, 10, 11, 12, 13, 14, 15, 16, 18, 19, 21, 22, 23, 23b, 24, 25, 26, 26b, 29
 
 ### `28-exemples-apercu.js` — exemples pour l'aperçu (30 lignes)
 Définit : `demoData`, `demoEquipes`
 Utilise : 00 (GROUPS, critsOf)
 
-### `29-demarrage.js` — démarrage (86 lignes)
+### `29-demarrage.js` — démarrage (84 lignes)
 Définit : `started`
 Utilise : 00 (DB, GROUPS, S, estFerme) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 09 (avecPrive, chargerPrive, poserFiches) ; 12 (loginView, softRender) ; 23 (notifier) ; 27 (render)
 
@@ -271,10 +270,8 @@ Utilise : 00 (DB, GROUPS, S, estFerme) ; 01 (groupOf, h, sortedNotes) ; 03 (save
 - `derniereSauvegarde` → 10-acces-coachs.js
 - `DESC` → 00-debut.js
 - `dFiches` → 21-tableau-de-bord-coach.js
-- `ditOf` → 17-sondage-whatsapp.js
 - `docRef` → 00-debut.js
 - `donneesPdf` → 07-analyses-de-match.js
-- `donutSondage` → 22-tableau-de-bord-visuel.js
 - `dureeSeance` → 09b-ressenti-seance.js
 - `ecranActuel` → 26b-journal-erreurs.js
 - `ecrireFiche` → 09-auto-evaluations.js
@@ -293,7 +290,6 @@ Utilise : 00 (DB, GROUPS, S, estFerme) ; 01 (groupOf, h, sortedNotes) ; 03 (save
 - `fcard` → 04-carte-joueur.js
 - `fcardData` → 04-carte-joueur.js
 - `fcardDraw` → 04-carte-joueur.js
-- `fiabilite` → 21-tableau-de-bord-coach.js
 - `ficheView` → 19-fiche-detaillee.js
 - `finSem` → 23b-accueil-premium.js
 - `FIREBASE_CONFIG` → 00-debut.js
@@ -367,7 +363,6 @@ Utilise : 00 (DB, GROUPS, S, estFerme) ; 01 (groupOf, h, sortedNotes) ; 03 (save
 - `objectifCoachCard` → 23b-accueil-premium.js
 - `objectifSemaine` → 23b-accueil-premium.js
 - `openStudio` → 03-avatar-studio-3d.js
-- `ouiAbsents` → 21-tableau-de-bord-coach.js
 - `ouvrirPdf` → 07-analyses-de-match.js
 - `ouvrirRessenti` → 09b-ressenti-seance.js
 - `overall` → 01-petits-outils.js
@@ -410,10 +405,7 @@ Utilise : 00 (DB, GROUPS, S, estFerme) ; 01 (groupOf, h, sortedNotes) ; 03 (save
 - `saisieView` → 22-tableau-de-bord-visuel.js
 - `saisonCard` → 16-ma-saison.js
 - `saveAvatar` → 03-avatar-studio-3d.js
-- `seancesCoachCard` → 17-sondage-whatsapp.js
-- `seancesOf` → 17-sondage-whatsapp.js
 - `seancesRessenti` → 09b-ressenti-seance.js
-- `seanceTitre` → 17-sondage-whatsapp.js
 - `secT` → 23b-accueil-premium.js
 - `SEG` → 00-debut.js
 - `semaineCard` → 23-vue-joueur-parent.js

@@ -2082,7 +2082,6 @@ async function linkAccount(fid, uid) {
   if (ins && ins.accordAt) data.accordAt = String(ins.accordAt).slice(0, 40);
   const ref = S.db.doc("fiches/" + uid); if ((await ref.get()).exists) throw new Error("exists");
   await ref.set(data); await S.db.doc("fiches/" + fid).delete(); await S.db.doc("inscriptions/" + uid).delete();
-  for (const [sid, se] of Object.entries(S.seances)) { const d = ditOf(se); if (fid in d) { const n = { ...d, [uid]: d[fid] }; delete n[fid]; try { await S.db.doc("seances/" + sid).update({ dit: n }); } catch (e) {} } }
   return data;
 }
 function exporterTout(archive) {
@@ -2631,7 +2630,7 @@ function saisonCard(fid, f, parent) {
     tile("Progression", prog == null ? "–" : (prog >= 0 ? "+" : "−") + n1(Math.abs(prog)), prog == null ? "dès 6 évaluations" : "5 dernières vs 5 premières"),
     tile("Meilleure note", best ? n1(best.v) : "–", best ? `${fmtDate(best.d)} · ${best.t}` : null),
     tile("Évaluations", String(notes.length), `${notes.length - nM} entraînement${notes.length - nM > 1 ? "s" : ""} · ${nM} match${nM > 1 ? "s" : ""}`),
-    tile("Présence", ps.rate == null ? "–" : Math.round(ps.rate * 100) + " %", ps.n ? `${ps.ok} entraînement${ps.ok > 1 ? "s" : ""} sur ${ps.n}` : "pas encore d'appel"),
+    tile("Présence", ps.rate == null ? "–" : Math.round(ps.rate * 100) + " %", ps.n ? `${ps.ok} entraînement${ps.ok > 1 ? "s" : ""} sur ${ps.n}` : "pas encore de séance notée"),
     ...(() => { const ms = matchStats(f); return ms.conv ? [tile("Matchs", `${ms.ok}`, `joué${ms.ok > 1 ? "s" : ""} sur ${ms.conv} convocation${ms.conv > 1 ? "s" : ""}${ms.ex ? ` · ${ms.ex} excusé${ms.ex > 1 ? "s" : ""}` : ""}`)] : []; })(),
     ...(isGK(f) ? (() => { const st = notes.filter(n => n.type === "Match" && n.stats && typeof n.stats.be === "number"); if (!st.length) return [];
       const cs = st.filter(n => n.stats.be === 0).length, be = st.reduce((a, n) => a + n.stats.be, 0);
@@ -2712,57 +2711,9 @@ function saisonCard(fid, f, parent) {
   return card;
 }
 
-/* ---------- réponses au sondage WhatsApp (saisies par le coach) ---------- */
+/* ---------- petites fonctions de date (le sondage WhatsApp a été retiré en décembre 2026) ---------- */
 const jourLong = d => { try { const t = new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); return t.charAt(0).toUpperCase() + t.slice(1); } catch (e) { return d; } };
-const seanceTitre = s => [jourLong(s.date), s.type, s.heure ? s.heure.replace(":", "h") : ""].filter(Boolean).join(" · ");
 const ilYa = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
-const seancesOf = (g, recent) => Object.entries(S.seances).filter(([, s]) => s && s.groupe === g && (!recent || s.date >= ilYa(7))).sort((a, b) => (a[1].date + (a[1].heure || "")) < (b[1].date + (b[1].heure || "")) ? -1 : 1);
-const ditOf = s => (s && s.dit && typeof s.dit === "object") ? s.dit : {};
-function seancesCoachCard(g) {
-  const card = h("div", { class: "card stack" }, h("h3", { style: "margin:0" }, "Sondage WhatsApp : qui a dit oui ?"),
-    h("p", { class: "note", style: "margin:0" }, "Crée la séance, puis reporte ce que chaque joueur a répondu au sondage. Au moment de l'appel (« Noter une séance »), tu verras s'il est venu ou pas."));
-  const date = h("input", { type: "date", id: "sc-date", value: today() }), heure = h("input", { type: "time", id: "sc-heure" });
-  const type = h("select", { id: "sc-type" }, h("option", { value: "Entraînement" }, "Entraînement"), h("option", { value: "Match" }, "Match"));
-  const msg = h("span", { class: "note" });
-  const go = h("button", { class: "btn small" }, "Créer la séance");
-  go.onclick = async () => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value)) { msg.className = "err"; msg.textContent = "Choisis une date."; return; }
-    if (seancesOf(g).some(([, s]) => s.date === date.value && s.type === type.value)) { msg.className = "err"; msg.textContent = "Cette séance existe déjà."; return; }
-    go.disabled = true; const id = nid();
-    try { await S.db.doc("seances/" + id).set({ groupe: g, date: date.value, type: type.value, heure: heure.value || "", dit: {}, at: new Date().toISOString() }); S.waOpen = id; msg.className = "ok"; msg.textContent = "Séance créée : coche les réponses ci-dessous."; }
-    catch (e) { msg.className = "err"; msg.textContent = "Échec : réessaie."; }
-    go.disabled = false;
-  };
-  card.append(h("div", { class: "row", style: "align-items:flex-end" }, h("label", { class: "field" }, "Date", date), h("label", { class: "field" }, "Heure", heure), h("label", { class: "field" }, "Type", type), go), msg);
-  const list = seancesOf(g, true);
-  if (!list.length) { card.append(h("p", { class: "note", style: "margin:0" }, "Aucune séance cette semaine.")); return card; }
-  const players = Object.entries(S.fiches).filter(([, f]) => groupOf(f) === g).sort((a, b) => (a[1].nom || "").localeCompare(b[1].nom || "", "fr"));
-  if (!S.waOpen || !list.some(([sid]) => sid === S.waOpen)) S.waOpen = (list.find(([, s]) => s.date >= today()) || list[list.length - 1])[0];
-  for (const [sid, s] of list.slice().reverse()) {
-    const dit = ditOf(s), oui = players.filter(([fid]) => dit[fid] === true).length, non = players.filter(([fid]) => dit[fid] === false).length, open = S.waOpen === sid;
-    const head = h("button", { type: "button", class: "wa-head", "aria-expanded": String(open), onclick: () => { S.waOpen = open ? "" : sid; render(); } },
-      h("strong", {}, seanceTitre(s)), h("span", { class: "row", style: "gap:6px;flex-wrap:nowrap" }, h("span", { class: "pill ok" }, `Oui ${oui}`), h("span", { class: "pill no" }, `Non ${non}`), h("span", { class: "pill" }, `? ${players.length - oui - non}`)));
-    const item = h("div", { class: "hitem stack", style: "gap:8px" }, head);
-    if (open) {
-      const setDit = async (fid, v) => { const n = { ...ditOf(S.seances[sid]) }; if (v === null) delete n[fid]; else n[fid] = v; S.seances[sid] = { ...S.seances[sid], dit: n }; render();
-        try { await S.db.doc("seances/" + sid).update({ dit: n }); } catch (e) { S.flashWa = "Échec de l'enregistrement : vérifie ta connexion."; render(); } };
-      const rows = h("div", { class: "wa-list" });
-      for (const [fid, f] of players) {
-        const v = dit[fid];
-        rows.append(h("div", { class: "wa-row" }, h("span", { class: "wa-nom" }, f.nom || "Sans nom"),
-          h("span", { class: "wa-btns" }, h("button", { type: "button", class: "toggle wa-oui", "aria-pressed": String(v === true), onclick: () => setDit(fid, v === true ? null : true) }, "Oui"),
-            h("button", { type: "button", class: "toggle wa-non", "aria-pressed": String(v === false), onclick: () => setDit(fid, v === false ? null : false) }, "Non"))));
-      }
-      const del = h("button", { class: "linkbtn danger" }, "Supprimer la séance");
-      del.onclick = async () => { if (del.dataset.c !== "1") { del.dataset.c = "1"; del.textContent = "Confirmer la suppression"; return; } try { await S.db.doc("seances/" + sid).delete(); } catch (e) { del.textContent = "Échec"; } };
-      item.append(h("div", { class: "row", style: "gap:10px" }, h("button", { class: "linkbtn", onclick: async () => { const n = { ...dit }; players.forEach(([fid]) => { if (n[fid] === undefined) n[fid] = true; }); S.seances[sid] = { ...S.seances[sid], dit: n }; render(); try { await S.db.doc("seances/" + sid).update({ dit: n }); } catch (e) { S.flashWa = "Échec de l'enregistrement : vérifie ta connexion."; render(); } } }, "Mettre « oui » à ceux sans réponse")), rows, del);
-      if (S.flashWa) { item.append(h("p", { class: "err", style: "margin:0" }, S.flashWa)); S.flashWa = ""; }
-    }
-    card.append(item);
-  }
-  return card;
-}
-
 /* ---------- présences (coach) ---------- */
 function presencesView(g) {
   const box = h("div", { class: "stack" });
@@ -2778,8 +2729,7 @@ function presencesView(g) {
   const sess = [...sessMap.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   box.append(h("div", { class: "bar", style: "margin:0" }, h("h2", {}, `Présences ${GROUPS[g].label}`),
     h("div", { class: "row", style: "gap:6px" }, [["4s", "4 dernières semaines"], ["mois", "Ce mois"], ["saison", "Saison"]].map(([k, l]) => h("button", { type: "button", class: "opt", "aria-pressed": String(per === k), onclick: () => { S.presPer = k; render(); } }, l)))));
-  box.append(seancesCoachCard(g));
-  if (!sess.length) { box.append(h("div", { class: "empty" }, "Aucun appel sur cette période. Les présences se remplissent avec « Noter une séance » (bouton Présent / Absent) : tu peux faire juste l'appel sans mettre de notes.")); return box; }
+  if (!sess.length) { box.append(h("div", { class: "empty" }, "Aucune séance notée sur cette période. Les présences se remplissent avec « Noter une séance » (bouton Présent / Absent) : tu peux faire juste l'appel sans mettre de notes.")); return box; }
   const sessE = sess.filter(s => s.type !== "Match"), tot = sessE.reduce((a, s) => a + s.cnt, 0), okT = list.reduce((a, [, f]) => a + (Array.isArray(f.presences) ? f.presences : []).filter(x => compteAssid(x) && x.p && (!from || x.date >= from)).length, 0);
   const rowsP = list.map(([fid, f]) => {
     const tous = (Array.isArray(f.presences) ? f.presences : []).filter(x => x && typeof x.date === "string" && (!from || x.date >= from)).sort((a, b) => a.date < b.date ? -1 : 1);
@@ -3037,27 +2987,6 @@ const moisDe = (k, delta) => { const [y, m] = k.split("-").map(Number); const d 
 const avgNotes = (list, g) => mean(list.map(n => noteAvg(n, g)).filter(v => v != null));
 function groupMonth(g, mk) { const v = []; for (const [, f] of dFiches(g)) for (const n of sortedNotes(f)) if (monthKey(n.date) === mk) { const a = noteAvg(n, g); if (a != null) v.push(a); } return mean(v); }
 function presRange(g, from, to) { let ok = 0, n = 0; for (const [, f] of dFiches(g)) for (const p of (Array.isArray(f.presences) ? f.presences : []).filter(compteAssid)) if (p && typeof p.date === "string" && p.date >= from && (!to || p.date <= to)) { n++; if (p.p) ok++; } return n ? ok / n : null; }
-function fiabilite(g) {
-  let venu = 0, total = 0;
-  for (const [, se] of Object.entries(S.seances)) {
-    if (!se || (g && se.groupe !== g)) continue;
-    for (const [fid, oui] of Object.entries(ditOf(se))) {
-      if (!oui || !S.fiches[fid]) continue;
-      const pr = (S.fiches[fid].presences || []).find(p => p && p.date === se.date && p.type === se.type);
-      if (!pr) continue; total++; if (pr.p) venu++;
-    }
-  }
-  return { rate: total ? venu / total : null, total };
-}
-function ouiAbsents() {
-  const c = {};
-  for (const [, se] of Object.entries(S.seances)) for (const [fid, oui] of Object.entries(ditOf(se))) {
-    if (!oui || !S.fiches[fid]) continue;
-    const pr = (S.fiches[fid].presences || []).find(p => p && p.date === se.date && p.type === se.type);
-    if (pr && !pr.p) c[fid] = (c[fid] || 0) + 1;
-  }
-  return c;
-}
 function dashAlertes() {
   const out = [], nom = fid => (S.fiches[fid] && S.fiches[fid].nom) || "?";
   const go = (g, fid) => () => { S.dash = false; S.tab = g; if (fid) { S.view = "fiche"; S.sel = fid; } else { S.view = "list"; S.sub = "joueurs"; } render(); };
@@ -3069,7 +2998,6 @@ function dashAlertes() {
   const att = Object.keys(S.inscriptions).filter(u => !S.fiches[u] && !S.coachs[u]);
   if (att.length) out.push({ g: null, t: `${att.length} compte${att.length > 1 ? "s" : ""} en attente de liaison`, d: att.map(u => (S.inscriptions[u].nom || "") + (S.inscriptions[u].role === "adjoint" ? " (adjoint U19, à valider)" : "")).filter(Boolean).join(", "), go: () => { S.dash = false; S.view = "list"; S.sub = "acces"; render(); }, lab: "Relier" });
   // a dit oui mais pas venu (2 fois ou plus)
-  for (const [fid, n] of Object.entries(ouiAbsents())) if (n >= 2) { const g = groupOf(S.fiches[fid]); out.push({ g, t: `${nom(fid)} a dit oui sans venir ${n} fois`, d: "D'après le sondage WhatsApp et ton appel.", go: go(g, fid) }); }
   const ds = derniereSauvegarde();
   if (!S.scope && (!ds || ds < ilYa(30))) out.push({ g: null, t: "Sauvegarde du mois à faire", d: ds ? `Dernière sauvegarde le ${fmtLong(ds)}.` : "Aucune sauvegarde faite sur cet appareil.", go: () => { exporterTout(); render(); }, lab: "Exporter" });
   // comptes non reliés : message d'invitation à copier
@@ -3186,14 +3114,7 @@ function sparkSVG(vals, color) {
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(l[0])}" cy="${Y(l[1])}" r="3" fill="${color}"/></svg>`;
   return el;
 }
-function donutSondage(oui, non, sr) {
-  const tot = oui + non + sr || 1, r = 30, C = 2 * Math.PI * r; let off = 0;
-  const seg = (n, col) => { const len = C * n / tot, s = `<circle cx="38" cy="38" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 38 38)"/>`; off += len; return n ? s : ""; };
-  const el = h("div", { class: "ring sm" });
-  el.innerHTML = `<svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="${r}" fill="none" stroke="#2c2728" stroke-width="10"/>${seg(oui, "#3fae6a")}${seg(non, "#e0182d")}${seg(sr, "#5a5455")}<text x="38" y="43" text-anchor="middle" fill="#f5f2ec" font-size="17" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800">${oui}</text></svg>`;
-  return el;
-}
-const CAT_AL = [["auto", "Auto-évals", /auto-évaluation/i], ["comptes", "Comptes", /compte/i], ["oui", "Oui sans venir", /a dit oui/i], ["baisse", "En baisse", /en baisse|baisse 3 fois/i], ["rotation", "À observer", /pas notés depuis/i], ["double", "Doublons", /en double/i], ["absent", "Absents", /pas venu/i], ["bmf", "Analyses BMF", /analyse réflexive/i], ["save", "Sauvegarde", /sauvegarde/i]];
+const CAT_AL = [["auto", "Auto-évals", /auto-évaluation/i], ["comptes", "Comptes", /compte/i], ["baisse", "En baisse", /en baisse|baisse 3 fois/i], ["rotation", "À observer", /pas notés depuis/i], ["double", "Doublons", /en double/i], ["absent", "Absents", /pas venu/i], ["bmf", "Analyses BMF", /analyse réflexive/i], ["save", "Sauvegarde", /sauvegarde/i]];
 const catOf = a => (CAT_AL.find(c => c[2].test(a.t)) || ["autre"])[0];
 
 function dashView() {
@@ -3204,24 +3125,12 @@ function dashView() {
   box.append(h("div", { class: "d-head" }, h("h2", {}, "Vue d'ensemble du club"), h("span", { class: "note" }, jourLong(today()))));
   const grid = h("div", { class: "dz" }), kpis = h("div", { class: "dz" }), grps = h("div", { class: "dz dz-g", style: `--n:${visG().length}` }), bas = h("div", { class: "dz" });
 
-  // prochaine séance (sondage) et prochain match
-  const prochaines = Object.entries(S.seances).filter(([, x]) => x && GROUPS[x.groupe] && visG().includes(x.groupe) && x.date >= today()).sort((a, b) => (a[1].date + (a[1].heure || "")) < (b[1].date + (b[1].heure || "")) ? -1 : 1);
-  const ps = prochaines[0];
-  if (ps) {
-    const [, se] = ps, d = ditOf(se), eff = dFiches(se.groupe).length, oui = Object.values(d).filter(v => v === true).length, non = Object.values(d).filter(v => v === false).length, sr = Math.max(0, eff - oui - non);
-    grid.append(h("div", { class: "dk span2 dk-next", style: `--gc:${GCOL[se.groupe]}` },
-      h("div", { class: "dk-l" }, "Prochaine séance"),
-      h("div", { class: "dk-row" }, donutSondage(oui, non, sr), h("div", { class: "dk-main" },
-        h("div", { class: "dk-big" }, jourLong(se.date).split(" ")[0]), h("div", {}, h("span", { class: "d-g", style: `--gc:${GCOL[se.groupe]}` }, GROUPS[se.groupe].label), " ", seanceTitre(se).replace(/^[^·]*·\s*/, "")),
-        h("div", { class: "dk-leg" }, h("i", { style: "background:#3fae6a" }), `${oui} oui`, h("i", { style: "background:#e0182d" }), `${non} non`, h("i", { style: "background:#5a5455" }), `${sr} ?`))),
-      h("div", { class: "row", style: "gap:8px" }, h("button", { class: "btn small", onclick: () => { S.dash = false; S.tab = se.groupe; startSaisie(); S.saisie.date = se.date; S.saisie.type = se.type; render(); } }, "Faire l'appel"),
-        prochaines.length > 1 ? h("button", { class: "linkbtn", onclick: goG(se.groupe, "presences") }, `+${prochaines.length - 1} autre${prochaines.length > 2 ? "s" : ""}`) : null)));
-  } else grid.append(h("div", { class: "dk span2" }, h("div", { class: "dk-l" }, "Prochaine séance"), h("p", { class: "note", style: "margin:6px 0 0" }, "Aucune séance créée. Ajoute-la dans Présences avec le sondage.")));
+  // prochain match
   const c = S.champ, ME = c && (c.equipe || "USM ENDOUME CATALANS");
   const nextM = visG().includes("U19") && c && Array.isArray(c.matchs) ? c.matchs.slice().sort((a, b) => a.date < b.date ? -1 : 1).find(m => !m.score) : null;
   if (nextM) {
     const dom = nextM.h === ME, opp = dom ? nextM.a : nextM.h, sh = t => (c.noms && c.noms[t]) || t, r = (c.classement || []).find(x => x.t === opp), moi = (c.classement || []).find(x => x.t === ME);
-    grid.append(h("button", { class: "dk span2 dk-match", onclick: goG("U19", "equipe") },
+    grid.append(h("button", { class: "dk span4 dk-match", onclick: goG("U19", "equipe") },
       h("div", { class: "dk-l" }, `Prochain match U19 · J${nextM.j}`),
       h("div", { class: "dk-vs" }, h("div", { class: "vs-t" }, h("span", { class: "vs-r" }, moi ? `${moi.rang}e` : "–"), h("b", {}, "Endoume")), h("span", { class: "vs-x" }, dom ? "vs" : "@"), h("div", { class: "vs-t" }, h("span", { class: "vs-r" }, r ? `${r.rang}e` : "–"), h("b", {}, sh(opp)))),
       h("div", { class: "d-sub" }, `${fmtLong(nextM.date)}${nextM.heure ? " · " + nextM.heure : ""} · ${dom ? "domicile" : "extérieur"}`)));
@@ -3231,14 +3140,13 @@ function dashView() {
   const moyM = mean(visG().map(g => groupMonth(g, mk)).filter(v => v != null)), moyP = mean(visG().map(g => groupMonth(g, prevMk)).filter(v => v != null));
   const delta = moyM != null && moyP != null ? moyM - moyP : null;
   const six = [-5, -4, -3, -2, -1, 0].map(dm => moisDe(mk, dm)), moySix = six.map(m => mean(visG().map(g => groupMonth(g, m)).filter(v => v != null)));
-  const pres = presRange(null, debMois), fi = fiabilite(null);
+  const pres = presRange(null, debMois);
   const nbS = new Set(dFiches().flatMap(([, f]) => sortedNotes(f).filter(n => n.date >= debMois).map(n => groupOf(f) + n.date + n.type))).size;
   kpis.append(
     h("div", { class: "dk" }, h("div", { class: "dk-l" }, `Moyenne · ${monthLab(mk)}`), h("div", { class: "dk-kpi" }, moyM == null ? "–" : n1(moyM), h("small", {}, "/5")),
       delta == null ? h("div", { class: "d-sub" }, "pas de mois précédent") : h("span", { class: "chip-evo " + (delta >= 0 ? "up" : "down") }, `${delta >= 0 ? "▲ +" : "▼ −"}${n1(Math.abs(delta))}`), sparkSVG(moySix, "#e0182d")),
     h("div", { class: "dk dk-c" }, h("div", { class: "dk-l" }, "Présence"), ringSVG(pres, "#3fae6a", pres == null ? "–" : Math.round(pres * 100) + "%"), h("div", { class: "d-sub" }, "entraînements du mois")),
-    h("div", { class: "dk dk-c" }, h("div", { class: "dk-l" }, "Sondage fiable"), ringSVG(fi.rate, "#cdbd8f", fi.rate == null ? "–" : Math.round(fi.rate * 100) + "%"), h("div", { class: "d-sub" }, fi.total ? "des « oui » venus" : "pas encore de données")),
-    h("div", { class: "dk" }, h("div", { class: "dk-l" }, "Séances notées"), h("div", { class: "dk-kpi" }, String(nbS)), h("div", { class: "d-sub" }, `en ${monthLab(mk)}`)));
+    h("div", { class: "dk span2" }, h("div", { class: "dk-l" }, "Séances notées"), h("div", { class: "dk-kpi" }, String(nbS)), h("div", { class: "d-sub" }, `en ${monthLab(mk)}`)));
 
   // à traiter : pastilles par catégorie
   const al = dashAlertes(), parCat = {};
@@ -3308,7 +3216,7 @@ function dashZoom(mk, prevMk) {
   const sems = []; for (let i = 7; i >= 0; i--) { const deb = lundi(ilYa(i * 7)), fin = new Date(deb + "T12:00:00"); fin.setDate(fin.getDate() + 6); sems.push([deb, fin.toISOString().slice(0, 10)]); }
   const wb = h("div", { class: "d-weeks" });
   for (const [deb, fin] of sems) { const r = presRange(zg, deb, fin); wb.append(h("div", { class: "d-wk", title: `Semaine du ${fmtDate(deb)} : ${r == null ? "pas d'appel" : Math.round(r * 100) + " %"}` }, h("span", { class: "d-wv" }, r == null ? "" : Math.round(r * 100)), h("div", { class: "d-wt" }, h("div", { class: "d-wf" + (r == null ? " none" : ""), style: `height:${r == null ? 4 : Math.max(4, r * 100)}%;background:${GCOL[zg]}` })), h("span", { class: "d-wl" }, fmtDate(deb)))); }
-  wk.append(wb, h("p", { class: "d-sub", style: "margin:6px 0 0" }, "En % de présents aux appels de la semaine."));
+  wk.append(wb, h("p", { class: "d-sub", style: "margin:6px 0 0" }, "En % de présents aux séances notées de la semaine."));
   // top et progressions
   const parJ = dFiches(zg).map(([fid, f]) => { const ns = sortedNotes(f); return { fid, nom: f.nom || "?", m: avgNotes(ns.filter(n => monthKey(n.date) === mk), zg), nm: ns.filter(n => monthKey(n.date) === mk).length, p: avgNotes(ns.filter(n => monthKey(n.date) === prevMk), zg) }; });
   const ouvrir = fid => () => { S.dash = false; S.tab = zg; S.view = "fiche"; S.sel = fid; render(); };
@@ -3400,7 +3308,6 @@ function saisieView() {
     h("option", { value: "Entraînement", selected: s.type === "Entraînement" }, "Entraînement"),
     h("option", { value: "Match", selected: s.type === "Match" }, "Match"));
   date.addEventListener("change", () => render()); type.addEventListener("change", () => render());
-  const annS = seancesOf(S.tab).find(([, x]) => x.date === s.date && x.type === s.type), ann = annS ? Object.fromEntries(Object.entries(ditOf(annS[1])).map(([k, v]) => [k, { p: v }])) : null;
   box.append(h("div", { class: "card row" }, h("label", { class: "field" }, "Date", date), h("label", { class: "field" }, "Type", type),
     h("p", { class: "note", style: "margin:0;flex:1;min-width:200px" }, "Touche une note de 1 à 5 par critère. Seuls les joueurs présents sont notés. « Excusé » (blessé, prévenu) ne compte pas comme une absence.")));
   for (const r of Object.values(s.rows)) if (!r.st) r.st = r.present === false ? "a" : "p";
@@ -3440,11 +3347,6 @@ function saisieView() {
     const auteurs = [...new Set(deja.map(fid => exist(fid).parNom).filter(Boolean))];
     box.append(h("div", { class: "card", style: "border-color:var(--or)" }, h("p", { style: "margin:0" }, `L'appel de cette séance a déjà été fait${auteurs.length ? " par " + auteurs.join(" et ") : ""} : ${deja.filter(fid => exist(fid).p).length} présents sur ${deja.length}. Il est repris ci-dessous. En enregistrant, tu le mets à jour joueur par joueur, sans doublon.`)));
   }
-  if (ann) {
-    const nNo = ids.filter(fid => ann[fid] && ann[fid].p === false).length, nYes = ids.filter(fid => ann[fid] && ann[fid].p === true).length;
-    box.append(h("div", { class: "card row", style: "align-items:center" }, h("span", { style: "flex:1;min-width:200px" }, `Sondage WhatsApp : ${nYes} oui, ${nNo} non, ${ids.length - nYes - nNo} sans réponse.`),
-      h("button", { class: "btn ghost small", onclick: () => { ids.forEach(fid => { if (ann[fid] && s.rows[fid].st !== "nc") s.rows[fid].st = ann[fid].p !== false ? "p" : "a"; }); render(); } }, "Pré-cocher selon le sondage")));
-  }
   for (const fid of ids) {
     const r = s.rows[fid], f = S.fiches[fid];
     const card = h("div", { class: "card saisie-p" + (r.st === "p" ? "" : " absent") + (r.st === "nc" ? " nc" : "") });
@@ -3453,9 +3355,7 @@ function saisieView() {
     const majSt = () => { tog.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.st === r.st))); card.classList.toggle("absent", r.st !== "p"); card.classList.toggle("nc", r.st === "nc"); };
     for (const [k, l] of opts) { const b = h("button", { type: "button", class: "stb st-" + k, "data-st": k, title: k === "e" ? "Excusé ou blessé : ne compte pas comme une absence" : null }, l); b.onclick = () => { r.st = k; majSt(); }; tog.append(b); }
     majSt();
-    const a = ann && ann[fid];
     card.append(h("div", { class: "saisie-head" }, h("span", { class: "row", style: "gap:8px;align-items:center" }, h("strong", {}, f.nom || "Sans nom"),
-      ann ? (a ? h("span", { class: "pill " + (a.p ? "ok" : "no") }, a.p ? "A dit oui" : "A dit non") : h("span", { class: "pill" }, "Pas répondu")) : null,
       aObs.includes(fid) ? h("span", { class: "pill obs" }, (() => { const j = joursDepuisNote(f); return j == null ? "Jamais noté" : `Pas noté depuis ${j} j`; })()) : null), tog));
     const crits = h("div", { class: "crits" });
     for (const [k, lab] of critsJ(S.tab, s.type, f)) {
@@ -3630,9 +3530,6 @@ function semaineCard() {
   const compo = (eq.compos || []).filter(c => c.date >= today()).sort((a, b) => a.date < b.date ? -1 : 1)[0];
   if (compo) { const conv = [...(compo.xi || []), ...(compo.rempl || [])].includes(S.me), tit = (compo.xi || []).includes(S.me);
     it("📋", conv ? `Convoqué : ${compo.titre || "match"}` : `Pas convoqué : ${compo.titre || "match"}`, `${fmtLong(compo.date)}${conv ? (tit ? " · titulaire" : " · remplaçant") : ""}`, go("equipe"), "Compo", conv); }
-  // prochaine séance
-  const prochaine = seancesOf(g).map(([, x]) => x).filter(x => x.date >= today()).sort((a, b) => (a.date + (a.heure || "")) < (b.date + (b.heure || "")) ? -1 : 1)[0];
-  if (prochaine) it("📅", `${prochaine.type === "Match" ? "Match" : "Entraînement"} ${jourLong(prochaine.date).toLowerCase()}`, prochaine.heure ? "à " + prochaine.heure : null);
   // nouveaux badges
   const got = badges(S.me, mq || f, eq).filter(b => b.got).map(b => b.nom), vus = badgesVus();
   if (vus === null) { try { localStorage.setItem("bdg-" + S.me, JSON.stringify(got)); } catch (e) {} }
@@ -3887,7 +3784,9 @@ function accueilCoach() {
   const l0 = lundiDe(today()), fin = finSem(l0), lp = plusJours(l0, -7);
   const box = h("div", { class: "acc acc-coach" });
   const fs = dFiches(g).filter(([, f]) => S.demo || !f.exemple), noms = nomsDistincts(fs.map(([fid, f]) => [fid, f.nom])), nom = fid => noms[fid] || nomCourt((S.fiches[fid] || {}).nom);
-  const seS = Object.values(S.seances).filter(x => x && x.groupe === g && x.date >= l0 && x.date <= fin);
+  // séances de la semaine = celles notées (présences cochées à la saisie)
+  const presSem = fs.flatMap(([fid, f]) => (Array.isArray(f.presences) ? f.presences : []).filter(x => x && typeof x.date === "string" && x.date >= l0 && x.date <= fin).map(x => [fid, x]));
+  const seS = [...new Map(presSem.map(([, x]) => [x.date + "|" + (x.type || "Entraînement"), { date: x.date, type: x.type || "Entraînement" }])).values()];
   const c = g === "U19" ? S.champ : null, ME = c && (c.equipe || "USM ENDOUME CATALANS");
   const mj = c && Array.isArray(c.matchs) ? c.matchs.filter(x => x.date && x.date.slice(0, 10) >= l0 && x.date.slice(0, 10) <= fin) : [];
   const resume = [libSemaine(l0), seS.filter(x => x.type !== "Match").length ? `${seS.filter(x => x.type !== "Match").length} séance${seS.filter(x => x.type !== "Match").length > 1 ? "s" : ""}` : null,
@@ -3900,13 +3799,12 @@ function accueilCoach() {
   const p = presRange(g, l0, fin), pp = presRange(g, lp, plusJours(lp, 6));
   const ind = fs.map(([, f]) => indiceA(f, today())).filter(v => v != null), indP = fs.map(([, f]) => indiceA(f, plusJours(l0, -1))).filter(v => v != null);
   const im = ind.length ? Math.round(mean(ind)) : null, imP = indP.length ? Math.round(mean(indP)) : null;
-  const ouiAbs = [];
-  for (const se of seS) for (const [fid, oui] of Object.entries(ditOf(se))) { if (!oui || !S.fiches[fid] || groupOf(S.fiches[fid]) !== g) continue; const pr = (S.fiches[fid].presences || []).find(x => x && x.date === se.date && x.type === se.type); if (pr && !pr.p) ouiAbs.push([fid, se]); }
+  const absents = presSem.filter(([, x]) => (x.type || "Entraînement") !== "Match" && !x.p && !x.ex);
   const delta = (a, b, u) => a == null || b == null ? h("span", { class: "acc-k-s" }, "–") : a === b ? h("span", { class: "acc-k-s" }, "Stable") : h("span", { class: "acc-k-s " + (a > b ? "acc-up" : "acc-down") }, `${a > b ? "+" : "−"}${Math.abs(a - b)} ${u} sur 7 jours`);
   box.append(h("section", { class: "acc-kpis" },
-    h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Présence"), h("span", { class: "acc-k-v" }, p == null ? "–" : String(Math.round(p * 100)), p == null ? null : h("small", {}, "%")), p == null ? h("span", { class: "acc-k-s" }, "Pas encore d'appel") : delta(Math.round(p * 100), pp == null ? null : Math.round(pp * 100), "pts")),
+    h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Présence"), h("span", { class: "acc-k-v" }, p == null ? "–" : String(Math.round(p * 100)), p == null ? null : h("small", {}, "%")), p == null ? h("span", { class: "acc-k-s" }, "Pas encore de séance notée") : delta(Math.round(p * 100), pp == null ? null : Math.round(pp * 100), "pts")),
     h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Indice moyen"), h("span", { class: "acc-k-v or" }, im == null ? "–" : String(im)), delta(im, imP, "pts")),
-    h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Écart sondage"), h("span", { class: "acc-k-v" + (ouiAbs.length ? " rouge" : "") }, ouiAbs.length ? "−" + ouiAbs.length : "0"), h("span", { class: "acc-k-s" }, "oui sans venir"))));
+    h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Absences"), h("span", { class: "acc-k-v" + (absents.length ? " rouge" : "") }, String(absents.length)), h("span", { class: "acc-k-s" }, "non excusées cette semaine"))));
   // à traiter
   const items = [];
   const go = fid => () => { S.dash = false; S.tab = g; S.view = "fiche"; S.sel = fid; render(); };
@@ -3936,10 +3834,6 @@ function accueilCoach() {
       const chute = critsEnt(gg).map(([k, l]) => [l, (critAvg(avant, k) || 0) - (critAvg(apres, k) || 0)]).sort((a, b) => b[1] - a[1])[0];
       items.push({ c: "rouge", t: `${nom(fid)} en baisse depuis 3 semaines`, d: `Indice ${se[3]} · −${se[0] - se[3]}${chute && chute[1] > 0.2 ? " · surtout en " + chute[0].toLowerCase() : ""}`, lab: "Échanger", go: go(fid) });
     }
-  }
-  if (ouiAbs.length) {
-    const parJour = {}; for (const [fid, se] of ouiAbs) { const j = jourLong(se.date).split(" ")[0]; (parJour[j] = parJour[j] || []).push(nom(fid)); }
-    items.push({ c: "rouge", t: `${ouiAbs.length} « oui » au sondage, absent${ouiAbs.length > 1 ? "s" : ""}`, d: Object.entries(parJour).map(([j, n]) => `${j} : ${n.join(", ")}`).join(" · "), lab: "Voir", go: () => { S.dash = false; S.tab = g; S.view = "list"; S.sub = "presences"; render(); } });
   }
   if (g === "U19") items.push(...ressentiItems(fs, nom, go));
   const ei = erreursItem(); if (ei) items.push(ei);
@@ -4088,7 +3982,7 @@ function confView() {
     "Le prénom et le nom du joueur, sa catégorie, et son poste pour les U19.",
     "L'avatar : un dessin choisi par le joueur, jamais une photo.",
     "Les évaluations des entraînements et des matchs (notes et commentaires de l'encadrement), le temps de jeu, les buts et passes décisives pour les U19.",
-    "Les présences aux séances, et les réponses au sondage WhatsApp que le coach reporte lui-même.",
+    "Les présences aux séances (présent, absent, excusé), cochées par le coach au moment de noter.",
     "Pour les U19 : les auto-évaluations, le ressenti de fin de séance (difficulté, plaisir, forme, une question liée à ce qui te motive), l'objectif personnel, et le vote pour l'homme du match. Le ressenti n'est vu que par le staff. Le staff voit pour qui chaque joueur a voté ; les autres joueurs ne le voient pas."
   ])));
   box.append(sec("Qui le voit", ul([
@@ -4123,7 +4017,7 @@ function showConf() { S.conf = true; document.getElementById("role").textContent
    Quand le site plante chez quelqu'un, l'erreur est enregistrée dans erreurs/{id}, SANS nom, adresse ni identifiant :
    le message technique, l'écran, le rôle (coach, adjoint, joueur, parent), la version du site et le navigateur.
    Seul le coach les lit (accueil coach, « À traiter »). Effacées au bout de 30 jours. */
-const VERSION_SITE = "97a93f6c";
+const VERSION_SITE = "00780551";
 const JOURNAL = { n: 0, vus: new Set() };
 function roleActuel() {
   if (S.admin) return S.scope ? "adjoint" : "coach";
@@ -4262,7 +4156,6 @@ onAuthStateChanged(auth, async u => {
         if (S.view === "fiche" && !S.fiches[S.sel]) { S.view = "list"; S.sel = null; }
         softRender();
       }, err => { clearTimeout(slowT); S.loaded = true; render(); document.getElementById("app").append(h("p", { class: "err" }, "Impossible de lire les fiches pour l'instant.")); });
-      DB.where("seances", "groupe", g).onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); parG.seances[g] = n; S.seances = merge("seances"); softRender(); }, () => {});
       DB.where("votes", "groupe", g).onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); parG.votes[g] = n; S.votes = merge("votes"); softRender(); }, () => {});
       db.doc("equipe/" + g).onSnapshot(es => { if (es.exists) S.equipes[g] = es.data(); else delete S.equipes[g]; softRender(); }, () => {});
     }
@@ -4284,7 +4177,6 @@ onAuthStateChanged(auth, async u => {
     db.doc("championnat/u19").onSnapshot(cs => { S.champ = cs.exists ? cs.data() : null; softRender(); }, () => {});
     db.collection("equipe").onSnapshot(snap => { const next = {}; snap.docs.forEach(d => { if (d.exists) next[d.id] = d.data(); }); S.equipes = next; softRender(); }, () => {});
     watchVotes();
-    db.collection("seances").onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); S.seances = n; softRender(); }, () => {});
   } else {
     try { const bq = await getDoc(fsDoc(fs, "bloques/" + u.uid)); S.blocked = bq.exists(); S.blocRaison = S.blocked ? (bq.data() || {}).raison || "" : ""; } catch (e) { S.blocked = false; }
     if (S.blocked) { clearTimeout(slowT); render(); return; }

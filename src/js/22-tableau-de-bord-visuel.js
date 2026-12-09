@@ -64,14 +64,7 @@ function sparkSVG(vals, color) {
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(l[0])}" cy="${Y(l[1])}" r="3" fill="${color}"/></svg>`;
   return el;
 }
-function donutSondage(oui, non, sr) {
-  const tot = oui + non + sr || 1, r = 30, C = 2 * Math.PI * r; let off = 0;
-  const seg = (n, col) => { const len = C * n / tot, s = `<circle cx="38" cy="38" r="${r}" fill="none" stroke="${col}" stroke-width="10" stroke-dasharray="${len} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 38 38)"/>`; off += len; return n ? s : ""; };
-  const el = h("div", { class: "ring sm" });
-  el.innerHTML = `<svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="${r}" fill="none" stroke="#2c2728" stroke-width="10"/>${seg(oui, "#3fae6a")}${seg(non, "#e0182d")}${seg(sr, "#5a5455")}<text x="38" y="43" text-anchor="middle" fill="#f5f2ec" font-size="17" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800">${oui}</text></svg>`;
-  return el;
-}
-const CAT_AL = [["auto", "Auto-évals", /auto-évaluation/i], ["comptes", "Comptes", /compte/i], ["oui", "Oui sans venir", /a dit oui/i], ["baisse", "En baisse", /en baisse|baisse 3 fois/i], ["rotation", "À observer", /pas notés depuis/i], ["double", "Doublons", /en double/i], ["absent", "Absents", /pas venu/i], ["bmf", "Analyses BMF", /analyse réflexive/i], ["save", "Sauvegarde", /sauvegarde/i]];
+const CAT_AL = [["auto", "Auto-évals", /auto-évaluation/i], ["comptes", "Comptes", /compte/i], ["baisse", "En baisse", /en baisse|baisse 3 fois/i], ["rotation", "À observer", /pas notés depuis/i], ["double", "Doublons", /en double/i], ["absent", "Absents", /pas venu/i], ["bmf", "Analyses BMF", /analyse réflexive/i], ["save", "Sauvegarde", /sauvegarde/i]];
 const catOf = a => (CAT_AL.find(c => c[2].test(a.t)) || ["autre"])[0];
 
 function dashView() {
@@ -82,24 +75,12 @@ function dashView() {
   box.append(h("div", { class: "d-head" }, h("h2", {}, "Vue d'ensemble du club"), h("span", { class: "note" }, jourLong(today()))));
   const grid = h("div", { class: "dz" }), kpis = h("div", { class: "dz" }), grps = h("div", { class: "dz dz-g", style: `--n:${visG().length}` }), bas = h("div", { class: "dz" });
 
-  // prochaine séance (sondage) et prochain match
-  const prochaines = Object.entries(S.seances).filter(([, x]) => x && GROUPS[x.groupe] && visG().includes(x.groupe) && x.date >= today()).sort((a, b) => (a[1].date + (a[1].heure || "")) < (b[1].date + (b[1].heure || "")) ? -1 : 1);
-  const ps = prochaines[0];
-  if (ps) {
-    const [, se] = ps, d = ditOf(se), eff = dFiches(se.groupe).length, oui = Object.values(d).filter(v => v === true).length, non = Object.values(d).filter(v => v === false).length, sr = Math.max(0, eff - oui - non);
-    grid.append(h("div", { class: "dk span2 dk-next", style: `--gc:${GCOL[se.groupe]}` },
-      h("div", { class: "dk-l" }, "Prochaine séance"),
-      h("div", { class: "dk-row" }, donutSondage(oui, non, sr), h("div", { class: "dk-main" },
-        h("div", { class: "dk-big" }, jourLong(se.date).split(" ")[0]), h("div", {}, h("span", { class: "d-g", style: `--gc:${GCOL[se.groupe]}` }, GROUPS[se.groupe].label), " ", seanceTitre(se).replace(/^[^·]*·\s*/, "")),
-        h("div", { class: "dk-leg" }, h("i", { style: "background:#3fae6a" }), `${oui} oui`, h("i", { style: "background:#e0182d" }), `${non} non`, h("i", { style: "background:#5a5455" }), `${sr} ?`))),
-      h("div", { class: "row", style: "gap:8px" }, h("button", { class: "btn small", onclick: () => { S.dash = false; S.tab = se.groupe; startSaisie(); S.saisie.date = se.date; S.saisie.type = se.type; render(); } }, "Faire l'appel"),
-        prochaines.length > 1 ? h("button", { class: "linkbtn", onclick: goG(se.groupe, "presences") }, `+${prochaines.length - 1} autre${prochaines.length > 2 ? "s" : ""}`) : null)));
-  } else grid.append(h("div", { class: "dk span2" }, h("div", { class: "dk-l" }, "Prochaine séance"), h("p", { class: "note", style: "margin:6px 0 0" }, "Aucune séance créée. Ajoute-la dans Présences avec le sondage.")));
+  // prochain match
   const c = S.champ, ME = c && (c.equipe || "USM ENDOUME CATALANS");
   const nextM = visG().includes("U19") && c && Array.isArray(c.matchs) ? c.matchs.slice().sort((a, b) => a.date < b.date ? -1 : 1).find(m => !m.score) : null;
   if (nextM) {
     const dom = nextM.h === ME, opp = dom ? nextM.a : nextM.h, sh = t => (c.noms && c.noms[t]) || t, r = (c.classement || []).find(x => x.t === opp), moi = (c.classement || []).find(x => x.t === ME);
-    grid.append(h("button", { class: "dk span2 dk-match", onclick: goG("U19", "equipe") },
+    grid.append(h("button", { class: "dk span4 dk-match", onclick: goG("U19", "equipe") },
       h("div", { class: "dk-l" }, `Prochain match U19 · J${nextM.j}`),
       h("div", { class: "dk-vs" }, h("div", { class: "vs-t" }, h("span", { class: "vs-r" }, moi ? `${moi.rang}e` : "–"), h("b", {}, "Endoume")), h("span", { class: "vs-x" }, dom ? "vs" : "@"), h("div", { class: "vs-t" }, h("span", { class: "vs-r" }, r ? `${r.rang}e` : "–"), h("b", {}, sh(opp)))),
       h("div", { class: "d-sub" }, `${fmtLong(nextM.date)}${nextM.heure ? " · " + nextM.heure : ""} · ${dom ? "domicile" : "extérieur"}`)));
@@ -109,14 +90,13 @@ function dashView() {
   const moyM = mean(visG().map(g => groupMonth(g, mk)).filter(v => v != null)), moyP = mean(visG().map(g => groupMonth(g, prevMk)).filter(v => v != null));
   const delta = moyM != null && moyP != null ? moyM - moyP : null;
   const six = [-5, -4, -3, -2, -1, 0].map(dm => moisDe(mk, dm)), moySix = six.map(m => mean(visG().map(g => groupMonth(g, m)).filter(v => v != null)));
-  const pres = presRange(null, debMois), fi = fiabilite(null);
+  const pres = presRange(null, debMois);
   const nbS = new Set(dFiches().flatMap(([, f]) => sortedNotes(f).filter(n => n.date >= debMois).map(n => groupOf(f) + n.date + n.type))).size;
   kpis.append(
     h("div", { class: "dk" }, h("div", { class: "dk-l" }, `Moyenne · ${monthLab(mk)}`), h("div", { class: "dk-kpi" }, moyM == null ? "–" : n1(moyM), h("small", {}, "/5")),
       delta == null ? h("div", { class: "d-sub" }, "pas de mois précédent") : h("span", { class: "chip-evo " + (delta >= 0 ? "up" : "down") }, `${delta >= 0 ? "▲ +" : "▼ −"}${n1(Math.abs(delta))}`), sparkSVG(moySix, "#e0182d")),
     h("div", { class: "dk dk-c" }, h("div", { class: "dk-l" }, "Présence"), ringSVG(pres, "#3fae6a", pres == null ? "–" : Math.round(pres * 100) + "%"), h("div", { class: "d-sub" }, "entraînements du mois")),
-    h("div", { class: "dk dk-c" }, h("div", { class: "dk-l" }, "Sondage fiable"), ringSVG(fi.rate, "#cdbd8f", fi.rate == null ? "–" : Math.round(fi.rate * 100) + "%"), h("div", { class: "d-sub" }, fi.total ? "des « oui » venus" : "pas encore de données")),
-    h("div", { class: "dk" }, h("div", { class: "dk-l" }, "Séances notées"), h("div", { class: "dk-kpi" }, String(nbS)), h("div", { class: "d-sub" }, `en ${monthLab(mk)}`)));
+    h("div", { class: "dk span2" }, h("div", { class: "dk-l" }, "Séances notées"), h("div", { class: "dk-kpi" }, String(nbS)), h("div", { class: "d-sub" }, `en ${monthLab(mk)}`)));
 
   // à traiter : pastilles par catégorie
   const al = dashAlertes(), parCat = {};
@@ -186,7 +166,7 @@ function dashZoom(mk, prevMk) {
   const sems = []; for (let i = 7; i >= 0; i--) { const deb = lundi(ilYa(i * 7)), fin = new Date(deb + "T12:00:00"); fin.setDate(fin.getDate() + 6); sems.push([deb, fin.toISOString().slice(0, 10)]); }
   const wb = h("div", { class: "d-weeks" });
   for (const [deb, fin] of sems) { const r = presRange(zg, deb, fin); wb.append(h("div", { class: "d-wk", title: `Semaine du ${fmtDate(deb)} : ${r == null ? "pas d'appel" : Math.round(r * 100) + " %"}` }, h("span", { class: "d-wv" }, r == null ? "" : Math.round(r * 100)), h("div", { class: "d-wt" }, h("div", { class: "d-wf" + (r == null ? " none" : ""), style: `height:${r == null ? 4 : Math.max(4, r * 100)}%;background:${GCOL[zg]}` })), h("span", { class: "d-wl" }, fmtDate(deb)))); }
-  wk.append(wb, h("p", { class: "d-sub", style: "margin:6px 0 0" }, "En % de présents aux appels de la semaine."));
+  wk.append(wb, h("p", { class: "d-sub", style: "margin:6px 0 0" }, "En % de présents aux séances notées de la semaine."));
   // top et progressions
   const parJ = dFiches(zg).map(([fid, f]) => { const ns = sortedNotes(f); return { fid, nom: f.nom || "?", m: avgNotes(ns.filter(n => monthKey(n.date) === mk), zg), nm: ns.filter(n => monthKey(n.date) === mk).length, p: avgNotes(ns.filter(n => monthKey(n.date) === prevMk), zg) }; });
   const ouvrir = fid => () => { S.dash = false; S.tab = zg; S.view = "fiche"; S.sel = fid; render(); };
@@ -278,7 +258,6 @@ function saisieView() {
     h("option", { value: "Entraînement", selected: s.type === "Entraînement" }, "Entraînement"),
     h("option", { value: "Match", selected: s.type === "Match" }, "Match"));
   date.addEventListener("change", () => render()); type.addEventListener("change", () => render());
-  const annS = seancesOf(S.tab).find(([, x]) => x.date === s.date && x.type === s.type), ann = annS ? Object.fromEntries(Object.entries(ditOf(annS[1])).map(([k, v]) => [k, { p: v }])) : null;
   box.append(h("div", { class: "card row" }, h("label", { class: "field" }, "Date", date), h("label", { class: "field" }, "Type", type),
     h("p", { class: "note", style: "margin:0;flex:1;min-width:200px" }, "Touche une note de 1 à 5 par critère. Seuls les joueurs présents sont notés. « Excusé » (blessé, prévenu) ne compte pas comme une absence.")));
   for (const r of Object.values(s.rows)) if (!r.st) r.st = r.present === false ? "a" : "p";
@@ -318,11 +297,6 @@ function saisieView() {
     const auteurs = [...new Set(deja.map(fid => exist(fid).parNom).filter(Boolean))];
     box.append(h("div", { class: "card", style: "border-color:var(--or)" }, h("p", { style: "margin:0" }, `L'appel de cette séance a déjà été fait${auteurs.length ? " par " + auteurs.join(" et ") : ""} : ${deja.filter(fid => exist(fid).p).length} présents sur ${deja.length}. Il est repris ci-dessous. En enregistrant, tu le mets à jour joueur par joueur, sans doublon.`)));
   }
-  if (ann) {
-    const nNo = ids.filter(fid => ann[fid] && ann[fid].p === false).length, nYes = ids.filter(fid => ann[fid] && ann[fid].p === true).length;
-    box.append(h("div", { class: "card row", style: "align-items:center" }, h("span", { style: "flex:1;min-width:200px" }, `Sondage WhatsApp : ${nYes} oui, ${nNo} non, ${ids.length - nYes - nNo} sans réponse.`),
-      h("button", { class: "btn ghost small", onclick: () => { ids.forEach(fid => { if (ann[fid] && s.rows[fid].st !== "nc") s.rows[fid].st = ann[fid].p !== false ? "p" : "a"; }); render(); } }, "Pré-cocher selon le sondage")));
-  }
   for (const fid of ids) {
     const r = s.rows[fid], f = S.fiches[fid];
     const card = h("div", { class: "card saisie-p" + (r.st === "p" ? "" : " absent") + (r.st === "nc" ? " nc" : "") });
@@ -331,9 +305,7 @@ function saisieView() {
     const majSt = () => { tog.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.st === r.st))); card.classList.toggle("absent", r.st !== "p"); card.classList.toggle("nc", r.st === "nc"); };
     for (const [k, l] of opts) { const b = h("button", { type: "button", class: "stb st-" + k, "data-st": k, title: k === "e" ? "Excusé ou blessé : ne compte pas comme une absence" : null }, l); b.onclick = () => { r.st = k; majSt(); }; tog.append(b); }
     majSt();
-    const a = ann && ann[fid];
     card.append(h("div", { class: "saisie-head" }, h("span", { class: "row", style: "gap:8px;align-items:center" }, h("strong", {}, f.nom || "Sans nom"),
-      ann ? (a ? h("span", { class: "pill " + (a.p ? "ok" : "no") }, a.p ? "A dit oui" : "A dit non") : h("span", { class: "pill" }, "Pas répondu")) : null,
       aObs.includes(fid) ? h("span", { class: "pill obs" }, (() => { const j = joursDepuisNote(f); return j == null ? "Jamais noté" : `Pas noté depuis ${j} j`; })()) : null), tog));
     const crits = h("div", { class: "crits" });
     for (const [k, lab] of critsJ(S.tab, s.type, f)) {

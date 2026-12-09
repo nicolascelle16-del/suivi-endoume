@@ -39,7 +39,7 @@ function saisonCard(fid, f, parent) {
     tile("Progression", prog == null ? "–" : (prog >= 0 ? "+" : "−") + n1(Math.abs(prog)), prog == null ? "dès 6 évaluations" : "5 dernières vs 5 premières"),
     tile("Meilleure note", best ? n1(best.v) : "–", best ? `${fmtDate(best.d)} · ${best.t}` : null),
     tile("Évaluations", String(notes.length), `${notes.length - nM} entraînement${notes.length - nM > 1 ? "s" : ""} · ${nM} match${nM > 1 ? "s" : ""}`),
-    tile("Présence", ps.rate == null ? "–" : Math.round(ps.rate * 100) + " %", ps.n ? `${ps.ok} entraînement${ps.ok > 1 ? "s" : ""} sur ${ps.n}` : "pas encore d'appel"),
+    tile("Présence", ps.rate == null ? "–" : Math.round(ps.rate * 100) + " %", ps.n ? `${ps.ok} entraînement${ps.ok > 1 ? "s" : ""} sur ${ps.n}` : "pas encore de séance notée"),
     ...(() => { const ms = matchStats(f); return ms.conv ? [tile("Matchs", `${ms.ok}`, `joué${ms.ok > 1 ? "s" : ""} sur ${ms.conv} convocation${ms.conv > 1 ? "s" : ""}${ms.ex ? ` · ${ms.ex} excusé${ms.ex > 1 ? "s" : ""}` : ""}`)] : []; })(),
     ...(isGK(f) ? (() => { const st = notes.filter(n => n.type === "Match" && n.stats && typeof n.stats.be === "number"); if (!st.length) return [];
       const cs = st.filter(n => n.stats.be === 0).length, be = st.reduce((a, n) => a + n.stats.be, 0);

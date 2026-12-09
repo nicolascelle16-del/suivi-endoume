@@ -13,8 +13,7 @@ function presencesView(g) {
   const sess = [...sessMap.values()].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   box.append(h("div", { class: "bar", style: "margin:0" }, h("h2", {}, `Présences ${GROUPS[g].label}`),
     h("div", { class: "row", style: "gap:6px" }, [["4s", "4 dernières semaines"], ["mois", "Ce mois"], ["saison", "Saison"]].map(([k, l]) => h("button", { type: "button", class: "opt", "aria-pressed": String(per === k), onclick: () => { S.presPer = k; render(); } }, l)))));
-  box.append(seancesCoachCard(g));
-  if (!sess.length) { box.append(h("div", { class: "empty" }, "Aucun appel sur cette période. Les présences se remplissent avec « Noter une séance » (bouton Présent / Absent) : tu peux faire juste l'appel sans mettre de notes.")); return box; }
+  if (!sess.length) { box.append(h("div", { class: "empty" }, "Aucune séance notée sur cette période. Les présences se remplissent avec « Noter une séance » (bouton Présent / Absent) : tu peux faire juste l'appel sans mettre de notes.")); return box; }
   const sessE = sess.filter(s => s.type !== "Match"), tot = sessE.reduce((a, s) => a + s.cnt, 0), okT = list.reduce((a, [, f]) => a + (Array.isArray(f.presences) ? f.presences : []).filter(x => compteAssid(x) && x.p && (!from || x.date >= from)).length, 0);
   const rowsP = list.map(([fid, f]) => {
     const tous = (Array.isArray(f.presences) ? f.presences : []).filter(x => x && typeof x.date === "string" && (!from || x.date >= from)).sort((a, b) => a.date < b.date ? -1 : 1);

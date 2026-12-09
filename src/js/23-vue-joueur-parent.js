@@ -65,9 +65,6 @@ function semaineCard() {
   const compo = (eq.compos || []).filter(c => c.date >= today()).sort((a, b) => a.date < b.date ? -1 : 1)[0];
   if (compo) { const conv = [...(compo.xi || []), ...(compo.rempl || [])].includes(S.me), tit = (compo.xi || []).includes(S.me);
     it("📋", conv ? `Convoqué : ${compo.titre || "match"}` : `Pas convoqué : ${compo.titre || "match"}`, `${fmtLong(compo.date)}${conv ? (tit ? " · titulaire" : " · remplaçant") : ""}`, go("equipe"), "Compo", conv); }
-  // prochaine séance
-  const prochaine = seancesOf(g).map(([, x]) => x).filter(x => x.date >= today()).sort((a, b) => (a.date + (a.heure || "")) < (b.date + (b.heure || "")) ? -1 : 1)[0];
-  if (prochaine) it("📅", `${prochaine.type === "Match" ? "Match" : "Entraînement"} ${jourLong(prochaine.date).toLowerCase()}`, prochaine.heure ? "à " + prochaine.heure : null);
   // nouveaux badges
   const got = badges(S.me, mq || f, eq).filter(b => b.got).map(b => b.nom), vus = badgesVus();
   if (vus === null) { try { localStorage.setItem("bdg-" + S.me, JSON.stringify(got)); } catch (e) {} }

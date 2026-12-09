@@ -11,7 +11,7 @@ function confView() {
     "Le prénom et le nom du joueur, sa catégorie, et son poste pour les U19.",
     "L'avatar : un dessin choisi par le joueur, jamais une photo.",
     "Les évaluations des entraînements et des matchs (notes et commentaires de l'encadrement), le temps de jeu, les buts et passes décisives pour les U19.",
-    "Les présences aux séances, et les réponses au sondage WhatsApp que le coach reporte lui-même.",
+    "Les présences aux séances (présent, absent, excusé), cochées par le coach au moment de noter.",
     "Pour les U19 : les auto-évaluations, le ressenti de fin de séance (difficulté, plaisir, forme, une question liée à ce qui te motive), l'objectif personnel, et le vote pour l'homme du match. Le ressenti n'est vu que par le staff. Le staff voit pour qui chaque joueur a voté ; les autres joueurs ne le voient pas."
   ])));
   box.append(sec("Qui le voit", ul([

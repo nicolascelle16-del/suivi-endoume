@@ -211,7 +211,9 @@ function accueilCoach() {
   const l0 = lundiDe(today()), fin = finSem(l0), lp = plusJours(l0, -7);
   const box = h("div", { class: "acc acc-coach" });
   const fs = dFiches(g).filter(([, f]) => S.demo || !f.exemple), noms = nomsDistincts(fs.map(([fid, f]) => [fid, f.nom])), nom = fid => noms[fid] || nomCourt((S.fiches[fid] || {}).nom);
-  const seS = Object.values(S.seances).filter(x => x && x.groupe === g && x.date >= l0 && x.date <= fin);
+  // séances de la semaine = celles notées (présences cochées à la saisie)
+  const presSem = fs.flatMap(([fid, f]) => (Array.isArray(f.presences) ? f.presences : []).filter(x => x && typeof x.date === "string" && x.date >= l0 && x.date <= fin).map(x => [fid, x]));
+  const seS = [...new Map(presSem.map(([, x]) => [x.date + "|" + (x.type || "Entraînement"), { date: x.date, type: x.type || "Entraînement" }])).values()];
   const c = g === "U19" ? S.champ : null, ME = c && (c.equipe || "USM ENDOUME CATALANS");
   const mj = c && Array.isArray(c.matchs) ? c.matchs.filter(x => x.date && x.date.slice(0, 10) >= l0 && x.date.slice(0, 10) <= fin) : [];
   const resume = [libSemaine(l0), seS.filter(x => x.type !== "Match").length ? `${seS.filter(x => x.type !== "Match").length} séance${seS.filter(x => x.type !== "Match").length > 1 ? "s" : ""}` : null,
@@ -224,13 +226,12 @@ function accueilCoach() {
   const p = presRange(g, l0, fin), pp = presRange(g, lp, plusJours(lp, 6));
   const ind = fs.map(([, f]) => indiceA(f, today())).filter(v => v != null), indP = fs.map(([, f]) => indiceA(f, plusJours(l0, -1))).filter(v => v != null);
   const im = ind.length ? Math.round(mean(ind)) : null, imP = indP.length ? Math.round(mean(indP)) : null;
-  const ouiAbs = [];
-  for (const se of seS) for (const [fid, oui] of Object.entries(ditOf(se))) { if (!oui || !S.fiches[fid] || groupOf(S.fiches[fid]) !== g) continue; const pr = (S.fiches[fid].presences || []).find(x => x && x.date === se.date && x.type === se.type); if (pr && !pr.p) ouiAbs.push([fid, se]); }
+  const absents = presSem.filter(([, x]) => (x.type || "Entraînement") !== "Match" && !x.p && !x.ex);
   const delta = (a, b, u) => a == null || b == null ? h("span", { class: "acc-k-s" }, "–") : a === b ? h("span", { class: "acc-k-s" }, "Stable") : h("span", { class: "acc-k-s " + (a > b ? "acc-up" : "acc-down") }, `${a > b ? "+" : "−"}${Math.abs(a - b)} ${u} sur 7 jours`);
   box.append(h("section", { class: "acc-kpis" },
-    h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Présence"), h("span", { class: "acc-k-v" }, p == null ? "–" : String(Math.round(p * 100)), p == null ? null : h("small", {}, "%")), p == null ? h("span", { class: "acc-k-s" }, "Pas encore d'appel") : delta(Math.round(p * 100), pp == null ? null : Math.round(pp * 100), "pts")),
+    h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Présence"), h("span", { class: "acc-k-v" }, p == null ? "–" : String(Math.round(p * 100)), p == null ? null : h("small", {}, "%")), p == null ? h("span", { class: "acc-k-s" }, "Pas encore de séance notée") : delta(Math.round(p * 100), pp == null ? null : Math.round(pp * 100), "pts")),
     h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Indice moyen"), h("span", { class: "acc-k-v or" }, im == null ? "–" : String(im)), delta(im, imP, "pts")),
-    h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Écart sondage"), h("span", { class: "acc-k-v" + (ouiAbs.length ? " rouge" : "") }, ouiAbs.length ? "−" + ouiAbs.length : "0"), h("span", { class: "acc-k-s" }, "oui sans venir"))));
+    h("div", { class: "acc-k" }, h("span", { class: "acc-k-l" }, "Absences"), h("span", { class: "acc-k-v" + (absents.length ? " rouge" : "") }, String(absents.length)), h("span", { class: "acc-k-s" }, "non excusées cette semaine"))));
   // à traiter
   const items = [];
   const go = fid => () => { S.dash = false; S.tab = g; S.view = "fiche"; S.sel = fid; render(); };
@@ -260,10 +261,6 @@ function accueilCoach() {
       const chute = critsEnt(gg).map(([k, l]) => [l, (critAvg(avant, k) || 0) - (critAvg(apres, k) || 0)]).sort((a, b) => b[1] - a[1])[0];
       items.push({ c: "rouge", t: `${nom(fid)} en baisse depuis 3 semaines`, d: `Indice ${se[3]} · −${se[0] - se[3]}${chute && chute[1] > 0.2 ? " · surtout en " + chute[0].toLowerCase() : ""}`, lab: "Échanger", go: go(fid) });
     }
-  }
-  if (ouiAbs.length) {
-    const parJour = {}; for (const [fid, se] of ouiAbs) { const j = jourLong(se.date).split(" ")[0]; (parJour[j] = parJour[j] || []).push(nom(fid)); }
-    items.push({ c: "rouge", t: `${ouiAbs.length} « oui » au sondage, absent${ouiAbs.length > 1 ? "s" : ""}`, d: Object.entries(parJour).map(([j, n]) => `${j} : ${n.join(", ")}`).join(" · "), lab: "Voir", go: () => { S.dash = false; S.tab = g; S.view = "list"; S.sub = "presences"; render(); } });
   }
   if (g === "U19") items.push(...ressentiItems(fs, nom, go));
   const ei = erreursItem(); if (ei) items.push(ei);
