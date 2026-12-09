@@ -14,5 +14,6 @@ if(m.startsWith("j")){S.me=k[0];S.myFiche=S.fiches[k[0]];S.psub=m==="jeq"?"equip
 S.admin=true;S.demo=true;
 if(m==="list")S.sub="joueurs"; if(m==="pres")S.sub="presences"; if(m==="eq")S.sub="equipe"; if(m==="acces"){S.sub="acces";S.demo=false;}
 if(m==="list"||m==="saisie"||m.startsWith("saisie")||m==="pres"||m==="eq"||m==="acces")S.dash=false;if(m==="saisie"){S.view="saisie";S.saisie={date:today(),type:"Entraînement",rows:Object.fromEntries(k.map(x=>[x,{present:true,crit:{},com:""}])),msg:""};}
+if(m==="saisieenr"){S.view="saisie";S.saisie={date:today(),type:"Entraînement",rows:Object.fromEntries(k.map(x=>[x,{present:true,st:"p",crit:{int:4,app:3},com:"test"}])),msg:""};render();setTimeout(()=>{const b=[...document.querySelectorAll("button")].find(x=>x.textContent==="Enregistrer la séance");if(b)b.click();else throw new Error("bouton Enregistrer introuvable");},300);return;}
 render();};
 setTimeout(()=>__go(location.hash.slice(1)),50);

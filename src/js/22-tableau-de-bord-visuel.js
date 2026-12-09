@@ -379,7 +379,7 @@ function saisieView() {
       const keys = new Set(critsJ(S.tab, s.type, f).map(c => c[0])), crit = Object.fromEntries(Object.entries(r.crit).filter(([k]) => keys.has(k)));
       const stats = (s.type === "Match" && (S.tab === "U19" || isGK(f)) && r.stats && Object.keys(r.stats).length) ? { ...r.stats } : null;
       if (st === "p" && (Object.keys(crit).length || r.com.trim() || stats)) {
-        const nn = { id: nid(), date: s.date, type: s.type, crit, com: r.com.trim().slice(0, 500), at: new Date().toISOString(), ...(stats ? { stats } : {}), ...(th ? { theme: { phase: th.phase, principe: th.principe, objectif: String(th.objectif || "").slice(0, 200) } } : {}) };
+        const nn = { id: nid(), date: s.date, type: s.type, crit, com: r.com.trim().slice(0, 500), at: new Date().toISOString(), ...(stats ? { stats } : {}) };
         if (S.scope) patch.notesAdj = [...adjNotes(f).filter(x => !(x.par === S.me && x.date === s.date && x.type === s.type)), { ...nn, par: S.me, parNom: ((S.coachs[S.me] || {}).nom || "Adjoint").split(" ")[0] }];
         else patch.notes = [...rawNotes(f).filter(x => !(x.date === s.date && x.type === s.type)), nn];
         rated++;
