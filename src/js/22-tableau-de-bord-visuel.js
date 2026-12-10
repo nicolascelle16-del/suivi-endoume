@@ -195,7 +195,7 @@ function coachView() {
     h("button", { class: "tab", role: "tab", "aria-selected": String(!!S.dash), onclick: () => { S.dash = true; S.view = "list"; S.sel = null; render(); } }, "Accueil"),
     Object.entries(GROUPS).filter(([k]) => !S.scope || S.scope.includes(k)).map(([k, G]) =>
     h("button", { class: "tab", role: "tab", "aria-selected": String(!S.dash && S.tab === k), onclick: () => { S.dash = false; S.tab = k; S.view = "list"; S.sel = null; render(); } }, G.label))));
-  if (S.scope) app.append(h("p", { class: "note", style: "margin:-6px 0 10px" }, `Accès adjoint ${S.scope.map(g => GROUPS[g].label).join(", ")}. Tes notes comptent pour 1/3 de la note finale.`));
+  if (S.scope) app.append(h("p", { class: "note", style: "margin:-6px 0 10px" }, [S.principal.length ? `Coach principal ${S.principal.map(g => GROUPS[g].label).join(", ")}` : "", S.scope.filter(g => !S.principal.includes(g)).length ? `adjoint ${S.scope.filter(g => !S.principal.includes(g)).map(g => GROUPS[g].label).join(", ")}` : ""].filter(Boolean).join(" · ").replace(/^a/, "A") + ". Tes notes comptent pour 1/3 de la note finale quand Nico note aussi."));
   if (S.dash) { app.append(dashView()); return app; }
   if (S.view === "list" && S.sub === "joueurs") { /* liste */ }
 
@@ -204,8 +204,8 @@ function coachView() {
     h("button", { class: "subtab", role: "tab", "aria-selected": String(S.sub === "joueurs"), onclick: () => { S.sub = "joueurs"; render(); } }, "Joueurs"),
     h("button", { class: "subtab", role: "tab", "aria-selected": String(S.sub === "equipe"), onclick: () => { S.sub = "equipe"; render(); } }, "Équipe"),
     h("button", { class: "subtab", role: "tab", "aria-selected": String(S.sub === "presences"), onclick: () => { S.sub = "presences"; render(); } }, "Présences"),
-    S.scope ? null : h("button", { class: "subtab", role: "tab", "aria-selected": String(S.sub === "acces"), onclick: () => { S.sub = "acces"; render(); } }, `Accès${Object.keys(S.inscriptions).filter(u => !S.fiches[u] && !S.coachs[u]).length ? " (" + Object.keys(S.inscriptions).filter(u => !S.fiches[u] && !S.coachs[u]).length + ")" : ""}`)));
-  if (S.view === "list" && S.sub === "acces" && !S.scope) { app.append(accesView()); return app; }
+    !estPrincipal(S.tab) ? null : h("button", { class: "subtab", role: "tab", "aria-selected": String(S.sub === "acces"), onclick: () => { S.sub = "acces"; render(); } }, `Accès${comptesEnAttente().length ? " (" + comptesEnAttente().length + ")" : ""}`)));
+  if (S.view === "list" && S.sub === "acces" && estPrincipal(S.tab)) { app.append(accesView()); return app; }
   if (S.view === "list" && S.sub === "equipe") { app.append(equipeView(S.tab, true)); return app; }
   if (S.view === "list" && S.sub === "presences") { app.append(presencesView(S.tab)); return app; }
   if (S.view === "saisie") { app.append(saisieView()); return app; }
@@ -215,7 +215,7 @@ function coachView() {
   app.append(h("div", { class: "bar" },
     h("h2", {}, `${GROUPS[S.tab].label} · ${list.length} joueur${list.length > 1 ? "s" : ""}`),
     h("div", { class: "row" },
-      S.scope ? null : h("button", { class: "btn ghost", onclick: () => { S.view = "ajout"; render(); } }, "Ajouter un joueur"),
+      !estPrincipal(S.tab) ? null : h("button", { class: "btn ghost", onclick: () => { S.view = "ajout"; render(); } }, "Ajouter un joueur"),
       h("button", { class: "btn", disabled: !list.length, onclick: () => startSaisie() }, "Noter une séance"))));
   if (S.flash) { app.append(h("p", { class: "ok" }, S.flash)); S.flash = ""; }
   if (!S.loaded && !S.demo) app.append(h("p", { class: "note" }, S.slow ? "Les données ne répondent pas encore. Vérifie ta connexion, la page se mettra à jour seule." : "Chargement des fiches…"));
@@ -385,7 +385,7 @@ function ajoutView() {
   const pendA = Object.entries(S.inscriptions).filter(([uid]) => !S.fiches[uid] && !S.coachs[uid]);
   const code = h("select", { id: "a-code" }, h("option", { value: "" }, "Pas encore de compte : je le relierai plus tard"), pendA.map(([uid, x]) => h("option", { value: uid }, `${x.nom || "Sans nom"}${x.email ? " · " + x.email : ""}`)));
   const nom = h("input", { id: "a-nom", maxlength: "60", placeholder: "Prénom et nom" });
-  const grp = h("select", { id: "a-grp" }, Object.entries(GROUPS).map(([k, G]) => h("option", { value: k, selected: k === S.tab }, G.label)));
+  const grp = h("select", { id: "a-grp" }, Object.entries(GROUPS).filter(([k]) => estPrincipal(k)).map(([k, G]) => h("option", { value: k, selected: k === S.tab }, G.label)));
   const poste = h("input", { id: "a-poste", maxlength: "40", placeholder: "Ex. milieu axial" });
   const msg = h("p", { class: "note" });
   const go = h("button", { class: "btn" }, "Créer la fiche");
@@ -398,7 +398,7 @@ function ajoutView() {
     go.disabled = true;
     try {
       if (S.demo) { if (S.fiches[cid]) throw new Error("exists"); S.fiches[cid] = data; }
-      else { const ref = S.db.doc("fiches/" + cid); const snap = await ref.get(); if (snap.exists) throw new Error("exists"); await ref.set(data); if (c) await S.db.doc("inscriptions/" + c).delete(); }
+      else { const ref = S.db.doc("fiches/" + cid); let ex = false; try { ex = (await ref.get()).exists; } catch (e) { if (!S.scope) throw e; } if (ex) throw new Error("exists"); await ref.set(data); if (c) await S.db.doc("inscriptions/" + c).delete(); }
       S.tab = grp.value; S.flash = `Fiche de ${n} créée.`; S.view = "list"; render();
     } catch (e) {
       go.disabled = false; msg.className = "err";

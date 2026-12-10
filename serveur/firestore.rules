@@ -6,12 +6,20 @@ service cloud.firestore {
     function staffDoc() { return get(/databases/$(database)/documents/coachs/$(request.auth.uid)).data; }
     function isCoach() { return estStaff() && !('groupes' in staffDoc()); }
     function isAdj(g) { return estStaff() && ('groupes' in staffDoc()) && g in staffDoc().groupes; }
+    // coach principal d'une équipe : ajoute les joueurs, relie les comptes, valide ses adjoints
+    function isPrincipal(g) { return estStaff() && ('principal' in staffDoc()) && g in staffDoc().principal; }
     function hasFiche() { return signedIn() && exists(/databases/$(database)/documents/fiches/$(request.auth.uid)); }
     function monGroupe() { return get(/databases/$(database)/documents/fiches/$(request.auth.uid)).data.get('groupe', 'U19'); }
 
     match /coachs/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isCoach());
       allow write: if isCoach();
+      // un coach principal valide un adjoint pour son équipe, à partir de sa demande de compte
+      allow create: if isPrincipal(request.resource.data.groupes[0])
+        && request.resource.data.keys().hasOnly(['nom', 'email', 'at', 'groupes'])
+        && request.resource.data.groupes is list && request.resource.data.groupes.size() == 1
+        && get(/databases/$(database)/documents/inscriptions/$(uid)).data.get('role', '') == 'adjoint'
+        && get(/databases/$(database)/documents/inscriptions/$(uid)).data.get('groupe', '') == request.resource.data.groupes[0];
     }
     match /erreurs/{id} {
       // journal des plantages du site : sans donnée perso, écrit par tout compte connecté, lu et effacé par le coach
@@ -31,16 +39,16 @@ service cloud.firestore {
       allow write: if isCoach();
     }
     match /inscriptions/{uid} {
-      allow read: if isCoach() || (signedIn() && request.auth.uid == uid);
+      allow read: if isCoach() || (signedIn() && request.auth.uid == uid) || isPrincipal(resource.data.groupe);
       allow create, update: if signedIn() && request.auth.uid == uid
         && !exists(/databases/$(database)/documents/bloques/$(uid))
         && request.resource.data.keys().hasOnly(['nom', 'email', 'at', 'groupe', 'poste', 'role', 'accord', 'accordAt'])
         && (!('accord' in request.resource.data) || request.resource.data.accord == true)
-        && (!('role' in request.resource.data) || request.resource.data.role == 'adjoint')
+        && (!('role' in request.resource.data) || request.resource.data.role in ['adjoint', 'principal'])
         && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
         && (!('groupe' in request.resource.data) || request.resource.data.groupe in ['U19', 'U10'] || request.resource.data.groupe in get(/databases/$(database)/documents/club/equipes).data.get('liste', {}))
         && (!('poste' in request.resource.data) || (request.resource.data.poste is string && request.resource.data.poste.size() <= 40));
-      allow delete: if isCoach();
+      allow delete: if isCoach() || isPrincipal(resource.data.groupe);
     }
     match /avatars/{uid} {
       allow read: if estStaff() || hasFiche() || (signedIn() && request.auth.uid == uid);
@@ -95,7 +103,8 @@ service cloud.firestore {
     }
     match /fiches/{fid} {
       allow read: if isCoach() || isAdj(resource.data.groupe) || (signedIn() && request.auth.uid == fid);
-      allow create, delete: if isCoach();
+      allow create: if isCoach() || isPrincipal(request.resource.data.groupe);
+      allow delete: if isCoach() || (isPrincipal(resource.data.groupe) && fid.matches('j-.*'));
       allow update: if isCoach() || (isAdj(resource.data.groupe)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['notesAdj', 'presences', 'prives']))
         || (signedIn() && request.auth.uid == fid

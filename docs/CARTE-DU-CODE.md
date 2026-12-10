@@ -35,8 +35,8 @@ Règles du serveur : `serveur/firestore.rules`. Mails : `serveur/mails-apps-scri
 
 ## Fichiers
 
-### `00-debut.js` —  (95 lignes)
-Définit : `FIREBASE_CONFIG`, `fbApp`, `wrapDoc`, `docRef`, `colRef`, `whereRef`, `DB`, `GROUPS`, `GROUPES_FERMES`, `estFerme`, `GRILLES`, `GK_M`, `GKK`, `isGK`, `mGrid`, `critsJ`, `DESC`, `critsOf`, `estParents`, `PALETTE_EQ`, `appliquerEquipes`, `isOldNote`, `critsForNote`, `critLabel`, `LEVELS`, `SEG`, `isTemp`, `S`
+### `00-debut.js` —  (97 lignes)
+Définit : `FIREBASE_CONFIG`, `fbApp`, `wrapDoc`, `docRef`, `colRef`, `whereRef`, `DB`, `GROUPS`, `GROUPES_FERMES`, `estFerme`, `GRILLES`, `GK_M`, `GKK`, `isGK`, `mGrid`, `critsJ`, `DESC`, `critsOf`, `estParents`, `estPrincipal`, `PALETTE_EQ`, `appliquerEquipes`, `isOldNote`, `critsForNote`, `critLabel`, `LEVELS`, `SEG`, `isTemp`, `S`
 Utilise : 01 (h)
 Utilisé par : 02, 03, 04, 05, 06, 07, 08, 09, 09b, 10, 11, 12, 13, 14, 15, 16, 18, 19, 21, 22, 23, 23b, 24, 25, 26, 26b, 27, 28, 29
 
@@ -89,9 +89,9 @@ Définit : `BORG`, `FORMES`, `MOTIVS`, `QCIBLE`, `RS_JOURS`, `dureeSeance`, `ouv
 Utilise : 00 (S, isTemp) ; 01 (fmtDate, groupOf, h, today) ; 09 (lundiDe, plusJours) ; 12 (softRender) ; 17 (ilYa) ; 27 (render)
 Utilisé par : 08, 09, 19, 22, 23, 23b
 
-### `10-acces-coachs.js` — accès (coachs et comptes en attente) (166 lignes)
-Définit : `normName`, `guessFiche`, `linkAccount`, `exporterTout`, `derniereSauvegarde`, `equipesClubCard`, `accesView`, `POSTES_433`, `ABR_P`, `postePicker`
-Utilise : 00 (GROUPES_FERMES, GROUPS, S, appliquerEquipes, estParents, isTemp) ; 01 (groupOf, h, today) ; 02 (avatarNode) ; 27 (render)
+### `10-acces-coachs.js` — accès (coachs et comptes en attente) (188 lignes)
+Définit : `normName`, `guessFiche`, `linkAccount`, `exporterTout`, `derniereSauvegarde`, `equipesClubCard`, `comptesEnAttente`, `accesView`, `POSTES_433`, `ABR_P`, `postePicker`
+Utilise : 00 (GROUPES_FERMES, GROUPS, S, appliquerEquipes, estParents, estPrincipal, isTemp) ; 01 (groupOf, h, today) ; 02 (avatarNode) ; 27 (render)
 Utilisé par : 04, 12, 19, 21, 22
 
 ### `11-compte-relie.js` — compte relié : gestion coach (58 lignes)
@@ -99,8 +99,8 @@ Définit : `slugify`, `unlinkAccount`, `compteCard`, `monCompteCard`
 Utilise : 00 (S) ; 01 (h) ; 02 (avClean) ; 12 (AUTH_ERR) ; 19 (writeFiche) ; 27 (render)
 Utilisé par : 19, 23
 
-### `12-connexion.js` — connexion (65 lignes)
-Définit : `joueurSign`, `AUTH_ERR`, `loginView`, `renderTimer`, `softRender`
+### `12-connexion.js` — connexion (69 lignes)
+Définit : `coachSign`, `joueurSign`, `AUTH_ERR`, `loginView`, `renderTimer`, `softRender`
 Utilise : 00 (GROUPS, S, estParents) ; 01 (h) ; 02 (AV_DEF, avatarEditor) ; 10 (postePicker) ; 26 (showConf) ; 27 (render)
 Utilisé par : 04, 08, 09, 09b, 11, 19, 23, 26, 26b, 29
 
@@ -187,7 +187,7 @@ Utilisé par : 03, 07, 08, 09, 09b, 10, 11, 12, 13, 14, 15, 16, 18, 19, 21, 22, 
 Définit : `demoData`, `demoEquipes`
 Utilise : 00 (GROUPS, critsOf)
 
-### `29-demarrage.js` — démarrage (87 lignes)
+### `29-demarrage.js` — démarrage (90 lignes)
 Définit : `started`, `equipesPretes`
 Utilise : 00 (DB, GROUPS, S, appliquerEquipes, estFerme) ; 01 (groupOf, h, sortedNotes) ; 03 (saveAvatar) ; 09 (avecPrive, chargerPrive, poserFiches) ; 12 (loginView, softRender) ; 23 (notifier) ; 27 (render)
 
@@ -240,6 +240,7 @@ Utilise : 00 (DB, GROUPS, S, appliquerEquipes, estFerme) ; 01 (groupOf, h, sorte
 - `clePeriode` → 09-auto-evaluations.js
 - `closeStudio` → 03-avatar-studio-3d.js
 - `coachRef` → 09-auto-evaluations.js
+- `coachSign` → 12-connexion.js
 - `coachView` → 22-tableau-de-bord-visuel.js
 - `coche` → 23b-accueil-premium.js
 - `colRef` → 00-debut.js
@@ -247,6 +248,7 @@ Utilise : 00 (DB, GROUPS, S, appliquerEquipes, estFerme) ; 01 (groupOf, h, sorte
 - `composCard` → 15-compositions-de-match.js
 - `compteAssid` → 16-ma-saison.js
 - `compteCard` → 11-compte-relie.js
+- `comptesEnAttente` → 10-acces-coachs.js
 - `confView` → 26-confidentialite.js
 - `CONSERVATION` → 26-confidentialite.js
 - `courbeIndice` → 23b-accueil-premium.js
@@ -287,6 +289,7 @@ Utilise : 00 (DB, GROUPS, S, appliquerEquipes, estFerme) ; 01 (groupOf, h, sorte
 - `esc` → 01-petits-outils.js
 - `estFerme` → 00-debut.js
 - `estParents` → 00-debut.js
+- `estPrincipal` → 00-debut.js
 - `estPrive` → 09-auto-evaluations.js
 - `exporterTout` → 10-acces-coachs.js
 - `fbApp` → 00-debut.js

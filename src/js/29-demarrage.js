@@ -18,6 +18,7 @@ onAuthStateChanged(auth, async u => {
   let coachData = null;
   try { const cs = await getDoc(fsDoc(fs, "coachs/" + u.uid)); S.admin = cs.exists(); coachData = S.admin ? cs.data() : null; } catch (e) { S.admin = false; }
   S.scope = coachData && Array.isArray(coachData.groupes) && coachData.groupes.length ? coachData.groupes.filter(g => GROUPS[g]) : null;
+  S.principal = S.scope && Array.isArray(coachData.principal) ? coachData.principal.filter(g => S.scope.includes(g)) : [];
   const slowT = setTimeout(() => { S.slow = true; render(); }, 10000);
   render();
   const watchVotes = g => (g ? DB.where("votes", "groupe", g) : db.collection("votes")).onSnapshot(q => {
@@ -27,7 +28,7 @@ onAuthStateChanged(auth, async u => {
   }, () => {});
   if (S.admin && S.scope) {
     S.coachs = { [S.me]: coachData }; S.dash = true; S.tab = S.scope[0];
-    const parG = { fiches: {}, seances: {}, votes: {} };
+    const parG = { fiches: {}, seances: {}, votes: {}, ins: {} };
     const merge = k => Object.assign({}, ...Object.values(parG[k]));
     for (const g of S.scope) {
       DB.where("fiches", "groupe", g).onSnapshot(snap => {
@@ -41,6 +42,8 @@ onAuthStateChanged(auth, async u => {
       }, err => { clearTimeout(slowT); S.loaded = true; render(); document.getElementById("app").append(h("p", { class: "err" }, "Impossible de lire les fiches pour l'instant.")); });
       DB.where("votes", "groupe", g).onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); parG.votes[g] = n; S.votes = merge("votes"); softRender(); }, () => {});
       db.doc("equipe/" + g).onSnapshot(es => { if (es.exists) S.equipes[g] = es.data(); else delete S.equipes[g]; softRender(); }, () => {});
+      // coach principal : demandes de compte de son équipe (parents, joueurs, adjoints)
+      if (S.principal.includes(g)) DB.where("inscriptions", "groupe", g).onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); parG.ins[g] = n; S.inscriptions = merge("ins"); softRender(); }, () => {});
     }
     db.collection("avatars").onSnapshot(q => { const n = {}; q.docs.forEach(d => n[d.id] = d.data()); S.avatars = n; softRender(); }, () => {});
     if (S.scope.includes("U19")) db.doc("championnat/u19").onSnapshot(cs => { S.champ = cs.exists ? cs.data() : null; softRender(); }, () => {});

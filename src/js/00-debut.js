@@ -60,6 +60,8 @@ const critsOf = (g, type) => GRILLES[g] ? (type === "Match" ? GRILLES[g].M : GRI
    les autres sont lues dans club/equipes et copient la grille de leur modèle */
 GROUPS.U19.format = 11; GROUPS.U10.format = 8;
 const estParents = g => !!(GROUPS[g] && GROUPS[g].parent);
+/* coach principal d'une équipe : ajoute les joueurs, relie les comptes, valide ses adjoints (Nico : toutes les équipes) */
+const estPrincipal = g => !S.scope || (Array.isArray(S.principal) && S.principal.includes(g));
 const PALETTE_EQ = ["#3f7fd6", "#3fae6a", "#c06ad6", "#e08a2d", "#2db3b3", "#d65a8f", "#8a9b3f", "#7a6ad6", "#b37a4a"];
 function appliquerEquipes(liste) {
   let i = 0;
@@ -89,7 +91,7 @@ const LEVELS = ["", "À travailler", "En progrès", "Correct", "Bien", "Très bi
 const SEG = /^[A-Za-z0-9_\-.~:@+]{1,200}$/;
 const isTemp = fid => typeof fid === "string" && fid.startsWith("j-");
 
-const S = { db: null, user: null, me: null, admin: false, demo: false, demoAs: "coach",
+const S = { db: null, user: null, me: null, admin: false, principal: [], demo: false, demoAs: "coach",
   fiches: {}, loaded: false, slow: false, tab: "U19", view: "list", sel: null, saisie: null,
   myFiche: undefined, prive: {}, fichesRaw: {}, myRaw: null, flash: "", avatars: {}, objectifs: {}, avDraft: null, avEdit: false, inscriptions: {}, coachs: {}, votes: {}, bulletins: {}, myBallots: {}, votants: {}, seances: {}, reponses: {}, convoc: {}, compoDraft: {}, compoSel: {}, voteDraft: {}, autos: {}, subs: {}, equipes: {}, champ: null, champSub: null, sub: "joueurs", psub: "accueil", eqSub: null };
 

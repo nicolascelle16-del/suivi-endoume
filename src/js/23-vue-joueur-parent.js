@@ -14,7 +14,7 @@ function joueurView() {
     const nomI = h("input", { id: "ins-nom", maxlength: "60", placeholder: "Prénom et nom" });
     const msg = h("span", { class: "note" });
     const card = h("div", { class: "card stack" }, h("h2", {}, "Ton compte est créé"),
-      h("p", { style: "margin:0" }, S.myInscription && S.myInscription.role === "adjoint" ? "Ta demande d'accès coach adjoint est envoyée. Dès que le coach l'a validée, recharge la page : tu arriveras sur l'espace coach U19." : "Ton coach doit maintenant le relier à ta fiche. Dès que c'est fait, cette page affichera tes notes, tes badges et l'équipe. Tu ne verras que ta propre fiche."));
+      h("p", { style: "margin:0" }, S.myInscription && (S.myInscription.role === "adjoint" || S.myInscription.role === "principal") ? `Ta demande d'accès ${S.myInscription.role === "principal" ? "coach principal" : "coach adjoint"}${GROUPS[S.myInscription.groupe] ? " " + GROUPS[S.myInscription.groupe].label : ""} est envoyée. Dès qu'elle est validée, recharge la page : tu arriveras sur l'espace coach de ton équipe.` : "Ton coach doit maintenant le relier à ta fiche. Dès que c'est fait, cette page affichera tes notes, tes badges et l'équipe. Tu ne verras que ta propre fiche."));
     if (!S.myInscription) {
       card.append(h("label", { class: "field" }, "Indique ton prénom et ton nom pour que le coach te reconnaisse", nomI),
         h("div", { class: "row" }, h("button", { class: "btn", onclick: async () => {

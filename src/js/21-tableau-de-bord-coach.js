@@ -16,7 +16,7 @@ function dashAlertes() {
     go: MAIL_URL ? async () => { const r = await envoyerMails("auto", manq.map(([fid]) => fid)); S.flash = r && r.ok ? `Rappel envoyé par mail à ${r.sent} joueur${r.sent > 1 ? "s" : ""}.` : "L'envoi du rappel a échoué. Réessaie plus tard."; render(); } : go("U19"), lab: MAIL_URL ? "Relancer par mail" : "Voir" });
   // comptes en attente
   const att = Object.keys(S.inscriptions).filter(u => !S.fiches[u] && !S.coachs[u]);
-  if (att.length) out.push({ g: null, t: `${att.length} compte${att.length > 1 ? "s" : ""} en attente de liaison`, d: att.map(u => (S.inscriptions[u].nom || "") + (S.inscriptions[u].role === "adjoint" ? " (adjoint U19, à valider)" : "")).filter(Boolean).join(", "), go: () => { S.dash = false; S.view = "list"; S.sub = "acces"; render(); }, lab: "Relier" });
+  if (att.length) out.push({ g: null, t: `${att.length} compte${att.length > 1 ? "s" : ""} en attente de liaison`, d: att.map(u => (S.inscriptions[u].nom || "") + (S.inscriptions[u].role === "adjoint" || S.inscriptions[u].role === "principal" ? ` (${S.inscriptions[u].role === "principal" ? "coach principal" : "adjoint"}${GROUPS[S.inscriptions[u].groupe] ? " " + GROUPS[S.inscriptions[u].groupe].label : ""}, à valider)` : "")).filter(Boolean).join(", "), go: () => { S.dash = false; S.view = "list"; S.sub = "acces"; render(); }, lab: "Relier" });
   // a dit oui mais pas venu (2 fois ou plus)
   const ds = derniereSauvegarde();
   if (!S.scope && (!ds || ds < ilYa(30))) out.push({ g: null, t: "Sauvegarde du mois à faire", d: ds ? `Dernière sauvegarde le ${fmtLong(ds)}.` : "Aucune sauvegarde faite sur cet appareil.", go: () => { exporterTout(); render(); }, lab: "Exporter" });
