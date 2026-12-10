@@ -14,7 +14,7 @@ function watchAutos(fid) {
   }, () => {});
 }
 function autoMissing(fid, f) {
-  if (groupOf(f) === "U10") return false;
+  if (estParents(groupOf(f))) return false;
   const lastMatch = sortedNotes(f).filter(n => n.type === "Match").pop();
   if (!lastMatch) return false;
   const autos = S.autos[fid] || [];
@@ -43,7 +43,7 @@ function autoAFaire(f, autos) {
 /* notes U19 protégées dans la base : fiches/{fid}/prive/{clé de période}, lisibles par le joueur
    seulement quand son auto-évaluation de la période existe (auto/{clé}) ou après 22 jours */
 const clePeriode = n => n.type === "Match" ? "M" + n.date : "S" + plusJours(lundiDe(n.date), 4);
-const estPrive = (fid, raw, n) => !isTemp(fid) && !!raw && groupOf(raw) === "U19" && !!n && typeof n.date === "string" && n.date >= MASQUE_DEBUT;
+const estPrive = (fid, raw, n) => !isTemp(fid) && !!raw && !estParents(groupOf(raw)) && !!n && typeof n.date === "string" && n.date >= MASQUE_DEBUT;
 function avecPrive(fid, raw) {
   const p = S.prive && S.prive[fid]; if (!raw || !p || !Object.keys(p).length) return raw;
   const fus = (a, b) => { const m = new Map(); for (const n of [...(a || []), ...(b || [])]) if (n) m.set(n.id || (n.date + n.type + (n.par || "")), n); return [...m.values()]; };
@@ -61,7 +61,7 @@ function watchPrive(fid) {
 }
 function poserFiches(raw) {
   S.fichesRaw = raw; const out = {};
-  for (const [fid, f] of Object.entries(raw)) { if (estFerme(f)) continue; if (groupOf(f) === "U19") watchPrive(fid); out[fid] = avecPrive(fid, f); }
+  for (const [fid, f] of Object.entries(raw)) { if (estFerme(f)) continue; if (!estParents(groupOf(f))) watchPrive(fid); out[fid] = avecPrive(fid, f); }
   S.fiches = out;
   migrerPrive();
 }
@@ -70,7 +70,7 @@ function migrerPrive() {
   if (S.demo || !S.admin || S.scope) return;
   S.migre = S.migre || new Set();
   for (const [fid, raw] of Object.entries(S.fichesRaw)) {
-    if (S.migre.has(fid) || groupOf(raw) !== "U19" || isTemp(fid) || !S.prive[fid]) continue;
+    if (S.migre.has(fid) || estParents(groupOf(raw)) || isTemp(fid) || !S.prive[fid]) continue;
     const aDeplacer = [...(raw.notes || []), ...(raw.notesAdj || [])].some(n => estPrive(fid, raw, n));
     if (!aDeplacer) continue;
     S.migre.add(fid);
@@ -80,7 +80,7 @@ function migrerPrive() {
 }
 /* joueur : récupère les périodes auxquelles il a droit */
 async function chargerPrive() {
-  if (S.demo || !S.db || !S.myRaw || groupOf(S.myRaw) !== "U19") return;
+  if (S.demo || !S.db || !S.myRaw || estParents(groupOf(S.myRaw))) return;
   const mine = S.prive[S.me] = S.prive[S.me] || {};
   let neuf = false;
   for (const k of (Array.isArray(S.myRaw.prives) ? S.myRaw.prives : [])) {
@@ -92,7 +92,7 @@ async function chargerPrive() {
 }
 async function ecrireFiche(fid, patch) {
   const raw = S.fichesRaw[fid] || S.fiches[fid];
-  if (!(patch.notes || patch.notesAdj) || isTemp(fid) || !raw || groupOf(raw) !== "U19") return S.db.doc("fiches/" + fid).update(patch);
+  if (!(patch.notes || patch.notesAdj) || isTemp(fid) || !raw || estParents(groupOf(raw))) return S.db.doc("fiches/" + fid).update(patch);
   watchPrive(fid);
   for (let i = 0; i < 30 && !S.prive[fid]; i++) await new Promise(r => setTimeout(r, 100));
   const out = { ...patch }, parCle = {}, cur = S.prive[fid] || {};
@@ -117,7 +117,7 @@ async function ecrireFiche(fid, patch) {
 /* U19 : les notes du coach restent cachées au joueur tant qu'il ne s'est pas auto-évalué (semaine et match) */
 const MASQUE_DEBUT = "2026-11-09";
 function masquerNotes(fid, f) {
-  if (!f || groupOf(f) !== "U19") return f;
+  if (!f || estParents(groupOf(f))) return f;
   watchAutos(fid);
   const { todo } = autoAFaire(f, S.autos[fid] || []), cles = new Set(todo.map(t => t.key)), now = new Date();
   const cache = n => {

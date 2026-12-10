@@ -3,7 +3,7 @@ function joueurView() {
   const box = h("div", { style: "margin-top:20px" });
   if (S.demo && S.demoAs !== "coach") {
     const fid = Object.keys(S.fiches).find(k => groupOf(S.fiches[k]) === S.demoAs);
-    if (fid) { const gd = groupOf(S.fiches[fid]); box.append(ressentiCard(fid, S.fiches[fid]), psubtabs(gd), S.psub === "equipe" ? equipeView(gd, false) : S.psub === "accueil" && gd !== "U10" ? accueilJoueur(fid, S.fiches[fid]) : ficheView(fid, S.fiches[fid], false)); }
+    if (fid) { const gd = groupOf(S.fiches[fid]); box.append(ressentiCard(fid, S.fiches[fid]), psubtabs(gd), S.psub === "equipe" ? equipeView(gd, false) : S.psub === "accueil" && !estParents(gd) ? accueilJoueur(fid, S.fiches[fid]) : ficheView(fid, S.fiches[fid], false)); }
     return box;
   }
   if (!S.me) { box.append(h("div", { class: "empty" }, "Connecte-toi pour voir ta fiche.")); return box; }
@@ -14,7 +14,7 @@ function joueurView() {
     const nomI = h("input", { id: "ins-nom", maxlength: "60", placeholder: "Prénom et nom" });
     const msg = h("span", { class: "note" });
     const card = h("div", { class: "card stack" }, h("h2", {}, "Ton compte est créé"),
-      h("p", { style: "margin:0" }, S.myInscription && S.myInscription.role === "adjoint" ? "Ta demande d'accès coach adjoint U19 est envoyée. Dès que le coach l'a validée, recharge la page : tu arriveras sur l'espace coach U19." : "Ton coach doit maintenant le relier à ta fiche. Dès que c'est fait, cette page affichera tes notes, tes badges et l'équipe. Tu ne verras que ta propre fiche."));
+      h("p", { style: "margin:0" }, S.myInscription && S.myInscription.role === "adjoint" ? "Ta demande d'accès coach adjoint est envoyée. Dès que le coach l'a validée, recharge la page : tu arriveras sur l'espace coach U19." : "Ton coach doit maintenant le relier à ta fiche. Dès que c'est fait, cette page affichera tes notes, tes badges et l'équipe. Tu ne verras que ta propre fiche."));
     if (!S.myInscription) {
       card.append(h("label", { class: "field" }, "Indique ton prénom et ton nom pour que le coach te reconnaisse", nomI),
         h("div", { class: "row" }, h("button", { class: "btn", onclick: async () => {
@@ -28,7 +28,7 @@ function joueurView() {
       h("div", { class: "row" }, h("button", { class: "btn small", onclick: async () => { try { await saveAvatar(S.me, S.avDraft || S.avatars[S.me]); am.textContent = "Avatar enregistré : il sera sur ta carte."; } catch (e) { am.textContent = "Échec : réessaie."; } } }, "Enregistrer"), am)));
     return box;
   }
-  const gM = groupOf(S.myFiche), accueil = S.psub === "accueil" && gM !== "U10";
+  const gM = groupOf(S.myFiche), accueil = S.psub === "accueil" && !estParents(gM);
   if (!accueil) box.append(semaineCard());
   if ("Notification" in window && Notification.permission === "default" && !S.notifAsk) box.append(h("div", { class: "card row", style: "align-items:center" }, h("span", { style: "flex:1;min-width:200px" }, "Être prévenu d'une nouvelle note ou d'un vote ouvert pendant que le site est ouvert ?"),
     h("button", { class: "btn small ghost", onclick: async () => { S.notifAsk = true; try { await Notification.requestPermission(); } catch (e) {} render(); } }, "Activer"), h("button", { class: "linkbtn", onclick: () => { S.notifAsk = true; render(); } }, "Non merci")));
@@ -53,7 +53,7 @@ function semaineCard() {
   // nouveautés (notes, votes)
   for (const n of nouveautes()) it(n.sub === "equipe" ? "🗳️" : "📝", n.t, null, () => { if (n.sub === "fiche") marquerVu(); S.psub = n.sub; render(); }, n.sub === "equipe" ? "Voter" : "Voir", n.sub === "equipe");
   // auto-évaluation
-  if (g !== "U10") {
+  if (!estParents(g)) {
     watchAutos(S.me);
     const { todo, bientot } = autoAFaire(f, S.autos[S.me] || []);
     for (const t of todo.slice(0, 2)) it("🪞", t.type === "Match" ? `Auto-évaluation du match du ${fmtDate(t.date)}` : "Auto-évaluation de la semaine", t.date >= MASQUE_DEBUT ? "À faire pour découvrir les notes du coach." : "Donne ton ressenti.", () => { S.psub = "fiche"; render(); setTimeout(() => { const el = document.getElementById("auto-card"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); }, "Faire", true);
@@ -77,7 +77,7 @@ function semaineCard() {
   }
   const card = h("div", { class: "card semaine" }, h("h3", {}, "Cette semaine"));
   // la règle ne s'affiche qu'aux joueurs concernés : ceux que le coach a notés et qui ont une auto-évaluation à faire
-  const aFaire = g === "U19" && (autoAFaire(f, S.autos[S.me] || []).todo.length > 0 || (mq && mq._masque));
+  const aFaire = !estParents(g) && (autoAFaire(f, S.autos[S.me] || []).todo.length > 0 || (mq && mq._masque));
   if (aFaire) card.append(h("div", { class: "regle-auto" }, h("b", {}, "📌 La règle"), h("span", {}, "Pas d'auto-évaluation = pas de note de match."), h("span", {}, "Tu t'évalues, puis tu vois la note du coach.")));
   if (items.length) card.append(...items); else card.append(h("p", { class: "note", style: "margin:0" }, "Rien à faire pour l'instant. Profite !"));
   return card;
@@ -97,7 +97,7 @@ function nouveautes() {
 }
 function notifier(titre, corps) { try { if ("Notification" in window && Notification.permission === "granted") new Notification(titre, { body: corps, icon: document.querySelector(".crest").src, tag: titre }); } catch (e) {} }
 function psubtabs(g) {
-  const acc = g !== "U10", cur = S.psub === "accueil" && !acc ? "fiche" : S.psub;
+  const acc = !estParents(g), cur = S.psub === "accueil" && !acc ? "fiche" : S.psub;
   return h("div", { class: "subtabs", role: "tablist" },
     acc ? h("button", { class: "subtab", role: "tab", "aria-selected": String(cur === "accueil"), onclick: () => { S.psub = "accueil"; render(); } }, "Accueil") : null,
     h("button", { class: "subtab", role: "tab", "aria-selected": String(cur === "fiche"), onclick: () => { S.psub = "fiche"; render(); } }, "Ma fiche"),

@@ -1,5 +1,5 @@
 /* ---------- votes ---------- */
-function voteLabel(type, g) { return type === "mois" ? "Joueur du mois" : (g === "U10" ? "Joueur du match" : "Homme du match"); }
+function voteLabel(type, g) { return type === "mois" ? "Joueur du mois" : (estParents(g) ? "Joueur du match" : "Homme du match"); }
 function watchBulletins(vid) {
   if (S.subs["b-" + vid]) return;
   if (S.admin) {

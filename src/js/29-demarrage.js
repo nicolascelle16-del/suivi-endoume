@@ -1,7 +1,10 @@
 /* ---------- démarrage ---------- */
 document.getElementById("logout").onclick = async () => { await signOut(auth); location.reload(); };
 let started = false;
+/* liste des équipes du club, lue avant tout affichage (lisible sans compte, pour l'inscription) */
+const equipesPretes = (async () => { try { const ce = await getDoc(fsDoc(fs, "club/equipes")); if (ce.exists()) { S.equipesClub = ce.data().liste || {}; appliquerEquipes(S.equipesClub); } } catch (e) {} })();
 onAuthStateChanged(auth, async u => {
+  await equipesPretes;
   if (!u) { if (started) location.reload(); document.getElementById("logout").hidden = true; loginView(); return; }
   if (started) { if (u.uid !== S.me) location.reload(); return; }
   started = true;

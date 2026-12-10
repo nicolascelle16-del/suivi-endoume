@@ -845,6 +845,22 @@ const DESC = {}, LABEL = {}, NEWK = {}, OLDK = {};
 for (const [g, G] of Object.entries(GROUPS)) { OLDK[g] = new Set(G.crit.map(c => c[0])); for (const [k, l] of G.crit) LABEL[k] = LABEL[k] || l; }
 for (const [g, R] of Object.entries(GRILLES)) { NEWK[g] = new Set(); for (const c of [...R.E, ...R.M]) { NEWK[g].add(c[0]); LABEL[c[0]] = c[1]; DESC[c[0]] = c[2]; } }
 const critsOf = (g, type) => GRILLES[g] ? (type === "Match" ? GRILLES[g].M : GRILLES[g].E) : GROUPS[g].crit;
+/* équipes du club : U19 (modèle foot à 11) et U10 (modèle foot à 8) sont écrites ici ;
+   les autres sont lues dans club/equipes et copient la grille de leur modèle */
+GROUPS.U19.format = 11; GROUPS.U10.format = 8;
+const estParents = g => !!(GROUPS[g] && GROUPS[g].parent);
+const PALETTE_EQ = ["#3f7fd6", "#3fae6a", "#c06ad6", "#e08a2d", "#2db3b3", "#d65a8f", "#8a9b3f", "#7a6ad6", "#b37a4a"];
+function appliquerEquipes(liste) {
+  let i = 0;
+  for (const [id, e] of Object.entries(liste || {})) {
+    if (!e || typeof e !== "object" || !/^[A-Z0-9]{2,8}$/.test(id) || GROUPES_FERMES.has(id)) continue;
+    if (id === "U19" || id === "U10") continue;
+    if (e.actif === false) { delete GROUPS[id]; continue; }
+    const base = e.format === 11 ? "U19" : "U10";
+    GROUPS[id] = { label: String(e.label || id).slice(0, 20), parent: base === "U10", format: base === "U19" ? 11 : 8, crit: GROUPS[base].crit, couleur: /^#[0-9a-f]{6}$/i.test(e.couleur || "") ? e.couleur : PALETTE_EQ[i % PALETTE_EQ.length] };
+    GRILLES[id] = GRILLES[base]; OLDK[id] = OLDK[base]; NEWK[id] = NEWK[base]; i++;
+  }
+}
 const isOldNote = (n, g) => !!GRILLES[g] && !!n && !!n.crit && Object.keys(n.crit).some(k => OLDK[g].has(k) && !NEWK[g].has(k));
 const critsForNote = (n, g) => {
   const ks = n && n.crit ? Object.keys(n.crit) : [];
@@ -1260,7 +1276,7 @@ function watchAvatar(fid) {
 
 /* ---------- badges et records ---------- */
 function badges(fid, f, eq) {
-  const g = groupOf(f), gk = isGK(f), u10 = g === "U10", ns = sortedNotes(f), avgs = ns.map(n => noteAvg(n, g)).filter(x => x != null);
+  const g = groupOf(f), gk = isGK(f), u10 = estParents(g), ns = sortedNotes(f), avgs = ns.map(n => noteAvg(n, g)).filter(x => x != null);
   const pres = (Array.isArray(f.presences) ? f.presences : []).filter(compteAssid).sort((a, b) => a.date < b.date ? -1 : 1);
   const autos = (S.autos[fid] || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const matchs = ns.filter(n => n.type === "Match"), st = matchs.filter(n => n.stats);
@@ -1573,7 +1589,7 @@ function analysesCard(g, asCoach) {
 }
 
 /* ---------- votes ---------- */
-function voteLabel(type, g) { return type === "mois" ? "Joueur du mois" : (g === "U10" ? "Joueur du match" : "Homme du match"); }
+function voteLabel(type, g) { return type === "mois" ? "Joueur du mois" : (estParents(g) ? "Joueur du match" : "Homme du match"); }
 function watchBulletins(vid) {
   if (S.subs["b-" + vid]) return;
   if (S.admin) {
@@ -1700,7 +1716,7 @@ function watchAutos(fid) {
   }, () => {});
 }
 function autoMissing(fid, f) {
-  if (groupOf(f) === "U10") return false;
+  if (estParents(groupOf(f))) return false;
   const lastMatch = sortedNotes(f).filter(n => n.type === "Match").pop();
   if (!lastMatch) return false;
   const autos = S.autos[fid] || [];
@@ -1729,7 +1745,7 @@ function autoAFaire(f, autos) {
 /* notes U19 protégées dans la base : fiches/{fid}/prive/{clé de période}, lisibles par le joueur
    seulement quand son auto-évaluation de la période existe (auto/{clé}) ou après 22 jours */
 const clePeriode = n => n.type === "Match" ? "M" + n.date : "S" + plusJours(lundiDe(n.date), 4);
-const estPrive = (fid, raw, n) => !isTemp(fid) && !!raw && groupOf(raw) === "U19" && !!n && typeof n.date === "string" && n.date >= MASQUE_DEBUT;
+const estPrive = (fid, raw, n) => !isTemp(fid) && !!raw && !estParents(groupOf(raw)) && !!n && typeof n.date === "string" && n.date >= MASQUE_DEBUT;
 function avecPrive(fid, raw) {
   const p = S.prive && S.prive[fid]; if (!raw || !p || !Object.keys(p).length) return raw;
   const fus = (a, b) => { const m = new Map(); for (const n of [...(a || []), ...(b || [])]) if (n) m.set(n.id || (n.date + n.type + (n.par || "")), n); return [...m.values()]; };
@@ -1747,7 +1763,7 @@ function watchPrive(fid) {
 }
 function poserFiches(raw) {
   S.fichesRaw = raw; const out = {};
-  for (const [fid, f] of Object.entries(raw)) { if (estFerme(f)) continue; if (groupOf(f) === "U19") watchPrive(fid); out[fid] = avecPrive(fid, f); }
+  for (const [fid, f] of Object.entries(raw)) { if (estFerme(f)) continue; if (!estParents(groupOf(f))) watchPrive(fid); out[fid] = avecPrive(fid, f); }
   S.fiches = out;
   migrerPrive();
 }
@@ -1756,7 +1772,7 @@ function migrerPrive() {
   if (S.demo || !S.admin || S.scope) return;
   S.migre = S.migre || new Set();
   for (const [fid, raw] of Object.entries(S.fichesRaw)) {
-    if (S.migre.has(fid) || groupOf(raw) !== "U19" || isTemp(fid) || !S.prive[fid]) continue;
+    if (S.migre.has(fid) || estParents(groupOf(raw)) || isTemp(fid) || !S.prive[fid]) continue;
     const aDeplacer = [...(raw.notes || []), ...(raw.notesAdj || [])].some(n => estPrive(fid, raw, n));
     if (!aDeplacer) continue;
     S.migre.add(fid);
@@ -1766,7 +1782,7 @@ function migrerPrive() {
 }
 /* joueur : récupère les périodes auxquelles il a droit */
 async function chargerPrive() {
-  if (S.demo || !S.db || !S.myRaw || groupOf(S.myRaw) !== "U19") return;
+  if (S.demo || !S.db || !S.myRaw || estParents(groupOf(S.myRaw))) return;
   const mine = S.prive[S.me] = S.prive[S.me] || {};
   let neuf = false;
   for (const k of (Array.isArray(S.myRaw.prives) ? S.myRaw.prives : [])) {
@@ -1778,7 +1794,7 @@ async function chargerPrive() {
 }
 async function ecrireFiche(fid, patch) {
   const raw = S.fichesRaw[fid] || S.fiches[fid];
-  if (!(patch.notes || patch.notesAdj) || isTemp(fid) || !raw || groupOf(raw) !== "U19") return S.db.doc("fiches/" + fid).update(patch);
+  if (!(patch.notes || patch.notesAdj) || isTemp(fid) || !raw || estParents(groupOf(raw))) return S.db.doc("fiches/" + fid).update(patch);
   watchPrive(fid);
   for (let i = 0; i < 30 && !S.prive[fid]; i++) await new Promise(r => setTimeout(r, 100));
   const out = { ...patch }, parCle = {}, cur = S.prive[fid] || {};
@@ -1803,7 +1819,7 @@ async function ecrireFiche(fid, patch) {
 /* U19 : les notes du coach restent cachées au joueur tant qu'il ne s'est pas auto-évalué (semaine et match) */
 const MASQUE_DEBUT = "2026-11-09";
 function masquerNotes(fid, f) {
-  if (!f || groupOf(f) !== "U19") return f;
+  if (!f || estParents(groupOf(f))) return f;
   watchAutos(fid);
   const { todo } = autoAFaire(f, S.autos[fid] || []), cles = new Set(todo.map(t => t.key)), now = new Date();
   const cache = n => {
@@ -2077,7 +2093,7 @@ function guessFiche(nom, grp) {
 async function linkAccount(fid, uid) {
   const data = { ...S.fiches[fid], linkedAt: new Date().toISOString() };
   const ins = S.inscriptions[uid];
-  if (ins && ins.poste && groupOf(data) === "U19") data.poste = String(ins.poste).slice(0, 40);
+  if (ins && ins.poste && !estParents(groupOf(data))) data.poste = String(ins.poste).slice(0, 40);
   if (ins && ins.email) data.email = String(ins.email).slice(0, 120);
   if (ins && ins.accordAt) data.accordAt = String(ins.accordAt).slice(0, 40);
   const ref = S.db.doc("fiches/" + uid); if ((await ref.get()).exists) throw new Error("exists");
@@ -2092,6 +2108,34 @@ function exporterTout(archive) {
   try { localStorage.setItem("derniereSauvegarde", today()); } catch (e) {}
 }
 function derniereSauvegarde() { try { return localStorage.getItem("derniereSauvegarde"); } catch (e) { return null; } }
+/* équipes du club : le coach crée une équipe en foot à 11 (modèle U19) ou en foot à 8 (modèle U10, version parents) */
+function equipesClubCard() {
+  const card = h("div", { class: "card stack" }, h("h3", { style: "margin:0" }, "Équipes du club"),
+    h("p", { class: "note", style: "margin:0" }, "Foot à 11 : comme les U19 (le joueur a son compte et s'auto-évalue). Foot à 8 : comme les U10 (un parent tient le compte). Une équipe désactivée disparaît des onglets ; ses fiches restent dans la base."));
+  const liste = S.equipesClub || {};
+  for (const [k, G] of Object.entries(GROUPS)) {
+    const fixe = k === "U19" || k === "U10", nb = Object.values(S.fiches).filter(f => f && f.groupe === k && !f.exemple).length;
+    card.append(h("div", { class: "hitem" }, h("div", { class: "hhead" }, h("span", { class: "row", style: "gap:8px;align-items:center" }, h("span", { class: "d-g", style: `--gc:${gcol(k)}` }, G.label), h("span", { class: "note" }, `${G.format === 11 ? "Foot à 11" : "Foot à 8"} · ${nb} fiche${nb > 1 ? "s" : ""}`)),
+      fixe ? h("span", { class: "note" }, "Équipe d'origine") : h("button", { class: "linkbtn danger", onclick: async () => { try { await S.db.doc("club/equipes").set({ liste: { [k]: { ...(liste[k] || {}), actif: false } } }, { merge: true }); S.equipesClub = { ...liste, [k]: { ...(liste[k] || {}), actif: false } }; appliquerEquipes(S.equipesClub); if (S.tab === k) S.tab = "U19"; render(); } catch (e) { m.className = "err"; m.textContent = "Échec : réessaie."; } } }, "Désactiver"))));
+  }
+  for (const [k, e] of Object.entries(liste)) if (e && e.actif === false) card.append(h("div", { class: "hitem" }, h("div", { class: "hhead" }, h("span", { class: "note" }, `${e.label || k} · désactivée`),
+    h("button", { class: "linkbtn", onclick: async () => { try { await S.db.doc("club/equipes").set({ liste: { [k]: { ...e, actif: true } } }, { merge: true }); S.equipesClub = { ...liste, [k]: { ...e, actif: true } }; appliquerEquipes(S.equipesClub); render(); } catch (er) { m.className = "err"; m.textContent = "Échec : réessaie."; } } }, "Réactiver"))));
+  const id = h("input", { type: "text", id: "eq-id", maxlength: "8", placeholder: "U12", autocapitalize: "characters" });
+  const lab = h("input", { type: "text", id: "eq-lab", maxlength: "20", placeholder: "U12" });
+  const fmt = h("select", { id: "eq-fmt" }, h("option", { value: "8" }, "Foot à 8 (version parents)"), h("option", { value: "11" }, "Foot à 11 (compte joueur)"));
+  const m = h("p", { class: "note", style: "margin:0" });
+  const add = h("button", { class: "btn small", onclick: async () => {
+    const k = id.value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!/^[A-Z0-9]{2,8}$/.test(k)) { m.className = "err"; m.textContent = "Identifiant : 2 à 8 lettres ou chiffres, par exemple U12 ou U15B."; return; }
+    if (GROUPS[k] || GROUPES_FERMES.has(k) || liste[k]) { m.className = "err"; m.textContent = "Cette équipe existe déjà."; return; }
+    const e = { label: (lab.value.trim() || k).slice(0, 20), format: fmt.value === "11" ? 11 : 8, actif: true, at: new Date().toISOString() };
+    add.disabled = true;
+    try { await S.db.doc("club/equipes").set({ liste: { [k]: e } }, { merge: true }); S.equipesClub = { ...liste, [k]: e }; appliquerEquipes(S.equipesClub); S.flash = `Équipe ${e.label} créée.`; render(); }
+    catch (er) { add.disabled = false; m.className = "err"; m.textContent = "Échec : réessaie."; }
+  } }, "Créer l'équipe");
+  card.append(h("div", { class: "row", style: "gap:8px;align-items:flex-end" }, h("label", { class: "field" }, "Identifiant", id), h("label", { class: "field" }, "Nom affiché", lab), h("label", { class: "field" }, "Format", fmt), add), m);
+  return card;
+}
 function accesView() {
   const box = h("div", { class: "stack" });
   if (S.flash) { box.append(h("p", { class: "ok", style: "margin:0" }, S.flash)); S.flash = ""; }
@@ -2106,22 +2150,25 @@ function accesView() {
       h("button", { class: "btn small ghost", onclick: () => { S.toutesSaisons = !S.toutesSaisons; render(); } }, S.toutesSaisons ? "Revenir à la saison en cours" : "Voir toutes les saisons"))));
   const pend = Object.entries(S.inscriptions).filter(([uid]) => !S.fiches[uid] && !S.coachs[uid]);
   const pc = h("div", { class: "card stack" }, h("h3", { style: "margin:0" }, `Comptes en attente · ${pend.length}`),
-    h("p", { class: "note", style: "margin:0" }, "Un joueur ou un parent qui crée son compte apparaît ici. Choisis sa fiche dans la liste et clique sur Relier : il verra uniquement sa fiche et son équipe (U19, U10 ou gardiens). L'accès coach est réservé à tes adjoints."));
+    h("p", { class: "note", style: "margin:0" }, "Un joueur ou un parent qui crée son compte apparaît ici. Choisis sa fiche dans la liste et clique sur Relier : il verra uniquement sa fiche et son équipe (U19, U10 ou une autre équipe du club). L'accès coach est réservé à tes adjoints."));
   const free = Object.entries(S.fiches).filter(([fid]) => isTemp(fid)).sort((a, b) => (a[1].nom || "").localeCompare(b[1].nom || "", "fr"));
   for (const [uid, x] of pend.filter(([, x]) => x.role === "adjoint")) {
     const m = h("span", { class: "note" });
     let ok = false;
-    const val = h("button", { class: "btn small" }, "Valider comme adjoint U19");
+    const eqA = h("select", { "aria-label": "Équipe de l'adjoint" }, Object.entries(GROUPS).map(([k, G]) => h("option", { value: k }, G.label)));
+    const val = h("button", { class: "btn small" }, "Valider comme adjoint");
+    eqA.onchange = () => { ok = false; val.textContent = "Valider comme adjoint"; };
     val.onclick = async () => {
-      if (!ok) { ok = true; val.textContent = `Confirmer : ${x.email || "cette adresse"} devient adjoint U19`; return; }
+      const lab = (GROUPS[eqA.value] || {}).label || eqA.value;
+      if (!ok) { ok = true; val.textContent = `Confirmer : ${x.email || "cette adresse"} devient adjoint ${lab}`; return; }
       val.disabled = true;
-      try { await S.db.doc("coachs/" + uid).set({ nom: x.nom || "", email: x.email || "", at: new Date().toISOString(), groupes: ["U19"] }); await S.db.doc("inscriptions/" + uid).delete(); S.flash = `${x.nom || "L'adjoint"} est adjoint U19. Il doit recharger la page pour arriver sur son espace.`; render(); }
+      try { await S.db.doc("coachs/" + uid).set({ nom: x.nom || "", email: x.email || "", at: new Date().toISOString(), groupes: [eqA.value] }); await S.db.doc("inscriptions/" + uid).delete(); S.flash = `${x.nom || "L'adjoint"} est adjoint ${lab}. Il doit recharger la page pour arriver sur son espace.`; render(); }
       catch (e) { val.disabled = false; m.className = "err"; m.textContent = "Échec : réessaie."; }
     };
     pc.append(h("div", { class: "hitem", style: "border-color:var(--or)" },
-      h("div", { class: "hhead" }, h("span", { class: "row", style: "gap:8px;align-items:center;flex-wrap:nowrap" }, avatarNode(uid, x.nom, "av-mini"), h("strong", {}, x.nom || "Sans nom")), h("span", { class: "pill" }, "Demande adjoint U19")),
+      h("div", { class: "hhead" }, h("span", { class: "row", style: "gap:8px;align-items:center;flex-wrap:nowrap" }, avatarNode(uid, x.nom, "av-mini"), h("strong", {}, x.nom || "Sans nom")), h("span", { class: "pill" }, "Demande adjoint")),
       h("p", { style: "margin:0" }, "Adresse : ", h("b", {}, x.email || "inconnue"), h("span", { class: "note" }, " · vérifie que c'est bien la sienne avant de valider.")),
-      h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, val, h("button", { class: "linkbtn danger", onclick: async () => { try { await S.db.doc("inscriptions/" + uid).delete(); } catch (e) { m.textContent = "Échec : réessaie."; } } }, "Refuser")), m));
+      h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, h("span", { class: "row", style: "gap:8px;align-items:center" }, h("label", { class: "field" }, "Équipe", eqA), val), h("button", { class: "linkbtn danger", onclick: async () => { try { await S.db.doc("inscriptions/" + uid).delete(); } catch (e) { m.textContent = "Échec : réessaie."; } } }, "Refuser")), m));
   }
   for (const [uid, x] of pend.filter(([, x]) => x.role !== "adjoint")) {
     const m = h("span", { class: "note" });
@@ -2142,20 +2189,25 @@ function accesView() {
       try { await S.db.doc("coachs/" + uid).set({ nom: x.nom || "", email: x.email || "", at: new Date().toISOString() }); await S.db.doc("inscriptions/" + uid).delete(); } catch (e) { m.textContent = "Échec : réessaie."; }
     };
     let armedU = false;
-    const cu = h("button", { class: "linkbtn" }, "Adjoint U19 uniquement");
+    const gA = GROUPS[x.groupe] ? x.groupe : "U19", lA = GROUPS[gA].label;
+    const cu = h("button", { class: "linkbtn" }, `Adjoint ${lA} uniquement`);
     cu.onclick = async () => {
-      if (!armedU) { armedU = true; cu.className = "btn ghost small"; cu.textContent = `Confirmer : ${x.nom || "ce compte"} adjoint U19 (fiches et équipe U19, notes à 1/3)`; return; }
-      try { await S.db.doc("coachs/" + uid).set({ nom: x.nom || "", email: x.email || "", at: new Date().toISOString(), groupes: ["U19"] }); await S.db.doc("inscriptions/" + uid).delete(); } catch (e) { m.textContent = "Échec : réessaie."; }
+      if (!armedU) { armedU = true; cu.className = "btn ghost small"; cu.textContent = `Confirmer : ${x.nom || "ce compte"} adjoint ${lA} (fiches et équipe ${lA}, notes à 1/3)`; return; }
+      try { await S.db.doc("coachs/" + uid).set({ nom: x.nom || "", email: x.email || "", at: new Date().toISOString(), groupes: [gA] }); await S.db.doc("inscriptions/" + uid).delete(); } catch (e) { m.textContent = "Échec : réessaie."; }
     };
     pc.append(h("div", { class: "hitem" },
-      h("div", { class: "hhead" }, h("span", { class: "row", style: "gap:8px;align-items:center;flex-wrap:nowrap" }, avatarNode(uid, x.nom, "av-mini"), h("strong", {}, x.nom || "Sans nom"), x.groupe ? h("span", { class: "pill" }, [GROUPS[x.groupe] ? (x.groupe === "U10" ? "Parent U10" : GROUPS[x.groupe].label) : x.groupe, x.poste && x.groupe === "U19" ? x.poste : ""].filter(Boolean).join(" · ")) : null), h("span", { class: "note" }, x.email || "")),
+      h("div", { class: "hhead" }, h("span", { class: "row", style: "gap:8px;align-items:center;flex-wrap:nowrap" }, avatarNode(uid, x.nom, "av-mini"), h("strong", {}, x.nom || "Sans nom"), x.groupe ? h("span", { class: "pill" }, [GROUPS[x.groupe] ? (estParents(x.groupe) ? "Parent " + GROUPS[x.groupe].label : GROUPS[x.groupe].label) : x.groupe, x.poste && !estParents(x.groupe) ? x.poste : ""].filter(Boolean).join(" · ")) : null), h("span", { class: "note" }, x.email || "")),
       h("div", { class: "row", style: "align-items:center" }, h("label", { class: "field", style: "flex:1;min-width:200px" }, sel), lb),
       h("div", { class: "row", style: "align-items:center;justify-content:space-between" }, h("span", { class: "row", style: "gap:12px" }, cb, cu), h("button", { class: "linkbtn danger", onclick: async () => { try { await S.db.doc("inscriptions/" + uid).delete(); } catch (e) { m.textContent = "Échec : réessaie."; } } }, "Refuser")), m));
   }
-  const cc = h("div", { class: "card stack" }, h("h3", { style: "margin:0" }, "Coachs"), h("p", { class: "note", style: "margin:0" }, "Accès complet : toutes les fiches. Adjoint U19 : fiches et équipe U19 seulement, ses notes comptent pour 1/3 de la note finale (les tiennes 2/3)."));
+  const cc = h("div", { class: "card stack" }, h("h3", { style: "margin:0" }, "Coachs"), h("p", { class: "note", style: "margin:0" }, "Accès complet : toutes les fiches. Adjoint : fiches et équipe des équipes cochées seulement ; ses notes comptent pour 1/3 de la note finale quand tu notes aussi (les tiennes 2/3)."));
   for (const [uid, x] of Object.entries(S.coachs)) {
     const m = h("span", { class: "note" }), lim = Array.isArray(x.groupes) && x.groupes.length;
-    const tog = uid === S.me ? null : h("button", { class: "linkbtn", onclick: async () => { try { const d = { nom: x.nom || "", email: x.email || "", at: x.at || new Date().toISOString() }; if (!lim) d.groupes = ["U19"]; await S.db.doc("coachs/" + uid).set(d); } catch (e) { m.textContent = "Échec : réessaie."; } } }, lim ? "Donner l'accès complet" : "Limiter aux U19");
+    const majG = async gs => { try { const d = { nom: x.nom || "", email: x.email || "", at: x.at || new Date().toISOString() }; if (gs) d.groupes = gs; await S.db.doc("coachs/" + uid).set(d); } catch (e) { m.textContent = "Échec : réessaie."; } };
+    const tog = uid === S.me ? null : h("div", { class: "stack", style: "gap:6px" },
+      lim ? h("div", { class: "row", style: "gap:6px", role: "group", "aria-label": "Équipes de l'adjoint" }, Object.entries(GROUPS).map(([k, G]) => { const on = x.groupes.includes(k);
+        return h("button", { type: "button", class: "opt", "aria-pressed": String(on), onclick: () => { const gs = on ? x.groupes.filter(y => y !== k) : [...x.groupes, k]; if (!gs.length) { m.textContent = "Garde au moins une équipe, ou donne l'accès complet."; return; } majG(gs); } }, G.label); }) ) : null,
+      h("button", { class: "linkbtn", onclick: () => majG(lim ? null : [Object.keys(GROUPS)[0]]) }, lim ? "Donner l'accès complet" : "Limiter à une équipe"));
     cc.append(h("div", { class: "hitem" }, h("div", { class: "hhead" }, h("strong", {}, x.nom || x.email || "Coach"), h("span", { class: "pill" }, lim ? `Adjoint ${x.groupes.map(g => (GROUPS[g] || {}).label || g).join(", ")}` : "Accès complet"), h("span", { class: "note" }, x.email || "")), tog,
       uid === S.me ? h("span", { class: "note" }, "C'est toi") : h("button", { class: "linkbtn danger", onclick: async () => { try { await S.db.doc("coachs/" + uid).delete(); } catch (e) { m.textContent = "Échec : réessaie."; } } }, "Retirer l'accès coach"), m));
   }
@@ -2173,7 +2225,7 @@ function accesView() {
     } catch (e) { im.className = "err"; im.textContent = "Échec de l'import : " + (e && e.message ? e.message : "fichier illisible"); }
   };
   imp.append(fi, im);
-  box.append(pc, cc, imp);
+  box.append(pc, cc); if (!S.scope) box.append(equipesClubCard()); box.append(imp);
   return box;
 }
 
@@ -2250,6 +2302,8 @@ function monCompteCard() {
   return card;
 }
 
+/* inscription : joueur d'une équipe sans version parents */
+const joueurSign = () => !!S.signGroupe && S.signGroupe !== "ADJ" && !!GROUPS[S.signGroupe] && !estParents(S.signGroupe);
 /* ---------- connexion ---------- */
 const AUTH_ERR = { "auth/invalid-credential": "Email ou mot de passe incorrect.", "auth/wrong-password": "Email ou mot de passe incorrect.", "auth/user-not-found": "Aucun compte avec cet email.", "auth/email-already-in-use": "Un compte existe déjà avec cet email : connecte-toi.", "auth/weak-password": "Le mot de passe doit faire au moins 6 caractères.", "auth/invalid-email": "Cet email n'est pas valide.", "auth/too-many-requests": "Trop d'essais : attends quelques minutes." };
 function loginView() {
@@ -2258,7 +2312,7 @@ function loginView() {
   document.getElementById("role").textContent = "Connexion";
   let mode = S.loginMode || "in";
   const email = h("input", { id: "l-email", type: "email", autocomplete: "email" }), pass = h("input", { id: "l-pass", type: "password", autocomplete: mode === "in" ? "current-password" : "new-password" });
-  const nom = h("input", { id: "l-nom", maxlength: "60", placeholder: "Prénom et nom (de l'enfant pour les U10)" });
+  const nom = h("input", { id: "l-nom", maxlength: "60", placeholder: "Prénom et nom (de l'enfant si tu es parent)" });
   const msg = h("p", { class: "note", style: "margin:0" });
   const go = h("button", { class: "btn" }, mode === "in" ? "Se connecter" : "Créer mon compte");
   const submit = async e => {
@@ -2267,12 +2321,12 @@ function loginView() {
       if (mode === "in") await signInWithEmailAndPassword(auth, email.value.trim(), pass.value);
       else {
         const n = nom.value.trim(); if (!n) { msg.className = "err"; msg.textContent = "Indique ton prénom et ton nom."; go.disabled = false; return; }
-        if (!S.signGroupe) { msg.className = "err"; msg.textContent = "Indique si tu es un joueur U19, un parent U10 ou un coach adjoint."; go.disabled = false; return; }
-        if (S.signGroupe === "U19" && !S.signPoste) { msg.className = "err"; msg.textContent = "Choisis ton poste sur le terrain."; go.disabled = false; return; }
-        if (!S.signAccord) { msg.className = "err"; msg.textContent = S.signGroupe === "U10" ? "Coche la case d'accord du parent." : "Coche la case d'accord pour continuer."; go.disabled = false; return; }
+        if (!S.signGroupe) { msg.className = "err"; msg.textContent = "Indique si tu es un joueur, un parent ou un coach adjoint."; go.disabled = false; return; }
+        if (joueurSign() && !S.signPoste) { msg.className = "err"; msg.textContent = "Choisis ton poste sur le terrain."; go.disabled = false; return; }
+        if (!S.signAccord) { msg.className = "err"; msg.textContent = estParents(S.signGroupe) ? "Coche la case d'accord du parent." : "Coche la case d'accord pour continuer."; go.disabled = false; return; }
         S.pendingAccord = true;
-        S.pendingSignup = S.signGroupe === "ADJ" ? { nom: n.slice(0, 60), avatar: S.avDraft || AV_DEF, groupe: "U19", role: "adjoint", poste: "" }
-          : { nom: n.slice(0, 60), avatar: S.avDraft || AV_DEF, groupe: S.signGroupe, poste: S.signGroupe === "U19" ? S.signPoste : "" };
+        S.pendingSignup = S.signGroupe === "ADJ" ? { nom: n.slice(0, 60), avatar: S.avDraft || AV_DEF, role: "adjoint", poste: "" }
+          : { nom: n.slice(0, 60), avatar: S.avDraft || AV_DEF, groupe: S.signGroupe, poste: joueurSign() ? S.signPoste : "" };
         await createUserWithEmailAndPassword(auth, email.value.trim(), pass.value);
       }
     } catch (err) { S.pendingSignup = null; go.disabled = false; msg.className = "err"; msg.textContent = AUTH_ERR[err && err.code] || "Échec : vérifie ta connexion et réessaie."; }
@@ -2284,8 +2338,8 @@ function loginView() {
       h("button", { type: "button", class: "subtab", "aria-selected": String(mode === "up"), onclick: () => { S.loginMode = "up"; loginView(); } }, "Créer mon compte")),
     mode === "up" ? h("label", { class: "field" }, "Prénom et nom", nom) : null,
     mode === "up" ? (() => {
-      const posteBox = h("div", { class: "stack", style: "gap:6px", hidden: S.signGroupe !== "U19" }, h("h3", { style: "margin:0" }, "Ton poste"), h("p", { class: "note", style: "margin:0" }, "Touche ton poste sur le terrain (système en 4-3-3)."), postePicker(S.signPoste, v => { S.signPoste = v; }));
-      const gb = [["U19", "Joueur U19"], ["U10", "Parent d'un U10"], ["ADJ", "Coach adjoint U19"]].map(([v, l]) => h("button", { type: "button", class: "opt", "data-g": v, "aria-pressed": String(S.signGroupe === v), onclick: e => { S.signGroupe = v; if (S.majAccord) S.majAccord(); e.currentTarget.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === v))); posteBox.hidden = v !== "U19"; } }, l));
+      const posteBox = h("div", { class: "stack", style: "gap:6px", hidden: !joueurSign() }, h("h3", { style: "margin:0" }, "Ton poste"), h("p", { class: "note", style: "margin:0" }, "Touche ton poste sur le terrain (système en 4-3-3)."), postePicker(S.signPoste, v => { S.signPoste = v; }));
+      const gb = [...Object.entries(GROUPS).map(([k, G]) => [k, G.parent ? "Parent d'un " + G.label : "Joueur " + G.label]), ["ADJ", "Coach adjoint"]].map(([v, l]) => h("button", { type: "button", class: "opt", "data-g": v, "aria-pressed": String(S.signGroupe === v), onclick: e => { S.signGroupe = v; if (S.majAccord) S.majAccord(); e.currentTarget.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === v))); posteBox.hidden = !joueurSign(); } }, l));
       return h("div", { class: "stack", style: "gap:10px" }, h("div", { class: "field" }, "Je suis", h("div", { class: "row", style: "gap:6px" }, gb)), posteBox);
     })() : null,
     mode === "up" ? h("div", { class: "stack", style: "gap:8px" }, h("h3", { style: "margin:0" }, "Crée ton avatar"), avatarEditor(S.avDraft, a => { S.avDraft = a; }), h("p", { class: "note", style: "margin:0" }, "Il apparaîtra sur ta carte de joueur. Tu pourras le modifier plus tard.")) : null,
@@ -2294,8 +2348,8 @@ function loginView() {
       const c = h("input", { type: "checkbox", id: "accord" }); c.checked = !!S.signAccord; c.onchange = () => { S.signAccord = c.checked; };
       const txt = h("span", { id: "accord-txt" }), suf = h("span");
       const maj = () => {
-        txt.textContent = S.signGroupe === "U10" ? "Je suis le parent ou le représentant légal de l'enfant, et j'accepte les règles de la page " : "J'accepte les règles de la page ";
-        suf.textContent = S.signGroupe === "U10" || S.signGroupe === "ADJ" ? "." : ". J'ai 15 ans ou plus. Si j'ai moins de 15 ans, mon parent ou représentant légal crée ce compte avec moi et donne son accord.";
+        txt.textContent = estParents(S.signGroupe) ? "Je suis le parent ou le représentant légal de l'enfant, et j'accepte les règles de la page " : "J'accepte les règles de la page ";
+        suf.textContent = estParents(S.signGroupe) || S.signGroupe === "ADJ" ? "." : ". J'ai 15 ans ou plus. Si j'ai moins de 15 ans, mon parent ou représentant légal crée ce compte avec moi et donne son accord.";
       };
       maj(); S.majAccord = maj;
       return h("label", { class: "check accord" }, c, h("span", {}, txt, h("button", { type: "button", class: "linkbtn", style: "display:inline;padding:0", onclick: showConf }, "Confidentialité"), suf));
@@ -2336,7 +2390,7 @@ function equipeView(g, asCoach) {
 
   // homme du match / joueur du mois
   const hommes = (eq.hommes || []).slice().sort((a, b) => a.date < b.date ? 1 : -1);
-  const hm = h("div", { class: "card" }, h("h3", {}, g === "U10" ? "Joueur du match" : "Homme du match"));
+  const hm = h("div", { class: "card" }, h("h3", {}, estParents(g) ? "Joueur du match" : "Homme du match"));
   if (hommes.length) hm.append(h("div", { class: "hero-eq" }, hommes[0].nom), h("p", { class: "note" }, `${M[0].toUpperCase() + M.slice(1)} du ${fmtLong(hommes[0].date)}`),
     hommes.length > 1 ? h("p", { class: "note" }, "Avant : " + hommes.slice(1, 5).map(x => `${x.nom} (${fmtDate(x.date)})`).join(", ")) : "");
   else hm.append(h("p", { class: "note" }, `Personne encore désigné.`));
@@ -2396,7 +2450,7 @@ function equipeView(g, asCoach) {
   }
   const vOuv = Object.values(S.votes || {}).filter(v => v && v.groupe === g && v.ouvert);
   const aVoter = !asCoach && votesOuverts().length > 0;
-  if (g !== "U10" && vOuv.length) tiles.append(tuile("Vote", aVoter ? "À toi de voter" : "Vote ouvert", vOuv.map(v => v.titre || voteLabel(v.type, g)).join(", "), "votes", true));
+  if (!estParents(g) && vOuv.length) tiles.append(tuile("Vote", aVoter ? "À toi de voter" : "Vote ouvert", vOuv.map(v => v.titre || voteLabel(v.type, g)).join(", "), "votes", true));
   if (eq.objectif) tiles.append(tuile("Objectif du match", eq.objectif, contre ? "contre " + contre : null, "obj", false, "obj"));
   else if (asCoach) tiles.append(tuile("Objectif du match", "À fixer", contre ? "contre " + contre : null, "obj"));
 
@@ -2419,10 +2473,10 @@ function equipeView(g, asCoach) {
     for (const { e, lab } of hdms) {
       watchAvatar(e.fid);
       const c = (asCoach && live(e)) || e.carte || { nom: e.nom };
-      const d = { vitrine: true, nom: c.nom || e.nom, pos: c.pos || "", grp: c.grp || "", poste: c.poste || "", titre: g === "U10" ? "Joueur du match" : "Homme du match", lab, date: fmtDate(e.date) };
+      const d = { vitrine: true, nom: c.nom || e.nom, pos: c.pos || "", grp: c.grp || "", poste: c.poste || "", titre: estParents(g) ? "Joueur du match" : "Homme du match", lab, date: fmtDate(e.date) };
       zone.append(h("div", { class: "hdm-c" }, fcardDraw(d, e.fid, "mini"), e.titre ? h("div", { class: "hdm-l" }, h("span", {}, e.titre)) : null));
     }
-    box.append(h("div", { class: "card hdm-box" }, h("h3", {}, g === "U10" ? "Joueur du match" : "Hommes du match"), zone));
+    box.append(h("div", { class: "card hdm-box" }, h("h3", {}, estParents(g) ? "Joueur du match" : "Hommes du match"), zone));
   }
   if (champ) {
     const cl = champ.querySelector('[data-k="cl"]'), cal = champ.querySelector('[data-k="cal"]');
@@ -2431,10 +2485,10 @@ function equipeView(g, asCoach) {
     if (!cl && !cal) box.append(champ);
   }
   if (g === "U19") { const compos = (eq.compos || []); if (asCoach || compos.length) box.append(fold("compos", "Compositions de match", compos.length ? `${compos.length} publiée${compos.length > 1 ? "s" : ""}` : "aucune", composCard(g, asCoach), asCoach && !!S.compoDraft[g])); }
-  if (g !== "U10" && (asCoach || Object.values(S.votes || {}).some(v => v && v.groupe === g))) box.append(fold("votes", "Votes des joueurs", vOuv.length ? "vote en cours" : "aucun vote en cours", votesCard(g, asCoach), aVoter));
+  if (!estParents(g) && (asCoach || Object.values(S.votes || {}).some(v => v && v.groupe === g))) box.append(fold("votes", "Votes des joueurs", vOuv.length ? "vote en cours" : "aucun vote en cours", votesCard(g, asCoach), aVoter));
   { const an = Array.isArray(eq.analyses) ? eq.analyses.length : 0; if (asCoach || an) box.append(fold("ana", "Analyses de match", an ? `${an} publiée${an > 1 ? "s" : ""}` : "aucune", analysesCard(g, asCoach), !!(S.anaEdit && S.anaEdit.g === g) || (!asCoach && an > 0))); }
   if (asCoach || eq.objectif) box.append(fold("obj", "Objectif collectif du match", eq.objectif ? null : "pas encore fixé", obj));
-  if (asCoach || hommes.length > 1) box.append(fold("hm", g === "U10" ? "Joueur du match" : "Homme du match", hommes.length ? "historique" + (asCoach ? " et désignation" : "") : null, hm));
+  if (asCoach || hommes.length > 1) box.append(fold("hm", estParents(g) ? "Joueur du match" : "Homme du match", hommes.length ? "historique" + (asCoach ? " et désignation" : "") : null, hm));
   if (asCoach) box.append(fold("jm", "Joueur du mois", asCoach ? "désignation" : null, jm));
 
   return box;
@@ -2904,7 +2958,7 @@ function ficheView(fid, f, asCoach) {
   wrap.append(h("div", { class: "two" }, moy, evo));
   wrap.append(saisonCard(fid, f, parent));
 
-  if (!(g === "U10" && !asCoach)) wrap.append(autoCard(fid, f, asCoach));
+  if (!(estParents(g) && !asCoach)) wrap.append(autoCard(fid, f, asCoach));
   if (asCoach && g === "U19") wrap.append(ressentiCoachCard(fid, f)); // U10 : auto-évaluation faite en fin de mois avec le coach
   // historique
   const hist = h("div", { class: "hist" });
@@ -2981,6 +3035,7 @@ async function writeFiche(fid, patch) {
 
 /* ---------- tableau de bord coach ---------- */
 const GCOL = { U19: "#e0182d", U10: "#cdbd8f" };
+const gcol = g => GCOL[g] || (GROUPS[g] && GROUPS[g].couleur) || "#8a8f9c";
 const visG = () => Object.keys(GROUPS).filter(g => !S.scope || S.scope.includes(g));
 const dFiches = g => Object.entries(S.fiches).filter(([, f]) => (!g || groupOf(f) === g) && (S.demo || !f.exemple));
 const moisDe = (k, delta) => { const [y, m] = k.split("-").map(Number); const d = new Date(y, m - 1 + delta, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
@@ -3157,7 +3212,7 @@ function dashView() {
   else {
     const sel = parCat[S.dashCat] ? S.dashCat : null;
     at.append(h("div", { class: "dk-cats" }, cats.map(([k, l]) => h("button", { class: "dk-cat" + (k === sel ? " on" : ""), "aria-pressed": String(k === sel), onclick: () => { S.dashCat = k === sel ? null : k; render(); } }, h("b", {}, String(parCat[k].length)), h("span", {}, l)))));
-    if (sel) at.append(h("div", { class: "dk-list" }, parCat[sel].map(a => h("div", { class: "d-row" }, a.g ? h("span", { class: "d-g", style: `--gc:${GCOL[a.g]}` }, GROUPS[a.g].label) : h("span", { class: "d-g" }, "Club"),
+    if (sel) at.append(h("div", { class: "dk-list" }, parCat[sel].map(a => h("div", { class: "d-row" }, a.g ? h("span", { class: "d-g", style: `--gc:${gcol(a.g)}` }, GROUPS[a.g].label) : h("span", { class: "d-g" }, "Club"),
       h("div", { class: "d-main" }, h("b", {}, a.t), a.d ? h("span", { class: "d-sub" }, a.d) : null), h("button", { class: "btn small ghost", onclick: a.go }, a.lab || "Voir")))));
     else at.append(h("p", { class: "d-sub", style: "margin:8px 0 0" }, "Touche une pastille pour voir le détail."));
   }
@@ -3166,10 +3221,10 @@ function dashView() {
   // les groupes
   for (const g of visG()) {
     const n = dFiches(g).length, m = groupMonth(g, mk), p = presRange(g, debMois), a = al.filter(x => x.g === g).length;
-    grps.append(h("button", { class: "dk dk-grp", style: `--gc:${GCOL[g]}`, onclick: goG(g) },
+    grps.append(h("button", { class: "dk dk-grp", style: `--gc:${gcol(g)}`, onclick: goG(g) },
       h("div", { class: "dk-gh" }, h("span", { class: "dk-gn" }, GROUPS[g].label), a ? h("span", { class: "dk-badge" }, String(a)) : null),
-      h("div", { class: "dk-row" }, ringSVG(p, GCOL[g], p == null ? "–" : Math.round(p * 100) + "%", "présence"),
-        h("div", { class: "dk-main" }, h("div", { class: "dk-kpi sm" }, m == null ? "–" : n1(m), h("small", {}, "/5")), h("div", { class: "d-sub" }, `moyenne · ${n} joueur${n > 1 ? "s" : ""}`), sparkSVG(six.map(x => groupMonth(g, x)), GCOL[g])))));
+      h("div", { class: "dk-row" }, ringSVG(p, gcol(g), p == null ? "–" : Math.round(p * 100) + "%", "présence"),
+        h("div", { class: "dk-main" }, h("div", { class: "dk-kpi sm" }, m == null ? "–" : n1(m), h("small", {}, "/5")), h("div", { class: "d-sub" }, `moyenne · ${n} joueur${n > 1 ? "s" : ""}`), sparkSVG(six.map(x => groupMonth(g, x)), gcol(g))))));
   }
 
   // récap
@@ -3183,7 +3238,7 @@ function dashView() {
 
   // saison
   const allMk = [...new Set(dFiches().flatMap(([, f]) => sortedNotes(f).map(n => monthKey(n.date))))].sort();
-  if (allMk.length) box.append(h("div", { class: "dk" }, h("div", { class: "dk-l" }, S.scope ? "La saison" : "La saison des groupes"), dashLineChart(visG().map(g => ({ n: GROUPS[g].label, c: GCOL[g], v: allMk.map(k => groupMonth(g, k)) })), allMk)));
+  if (allMk.length) box.append(h("div", { class: "dk" }, h("div", { class: "dk-l" }, S.scope ? "La saison" : "La saison des groupes"), dashLineChart(visG().map(g => ({ n: GROUPS[g].label, c: gcol(g), v: allMk.map(k => groupMonth(g, k)) })), allMk)));
 
   // zoom
   box.append(dashZoom(mk, prevMk));
@@ -3215,7 +3270,7 @@ function dashZoom(mk, prevMk) {
   const lundi = d => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
   const sems = []; for (let i = 7; i >= 0; i--) { const deb = lundi(ilYa(i * 7)), fin = new Date(deb + "T12:00:00"); fin.setDate(fin.getDate() + 6); sems.push([deb, fin.toISOString().slice(0, 10)]); }
   const wb = h("div", { class: "d-weeks" });
-  for (const [deb, fin] of sems) { const r = presRange(zg, deb, fin); wb.append(h("div", { class: "d-wk", title: `Semaine du ${fmtDate(deb)} : ${r == null ? "pas d'appel" : Math.round(r * 100) + " %"}` }, h("span", { class: "d-wv" }, r == null ? "" : Math.round(r * 100)), h("div", { class: "d-wt" }, h("div", { class: "d-wf" + (r == null ? " none" : ""), style: `height:${r == null ? 4 : Math.max(4, r * 100)}%;background:${GCOL[zg]}` })), h("span", { class: "d-wl" }, fmtDate(deb)))); }
+  for (const [deb, fin] of sems) { const r = presRange(zg, deb, fin); wb.append(h("div", { class: "d-wk", title: `Semaine du ${fmtDate(deb)} : ${r == null ? "pas d'appel" : Math.round(r * 100) + " %"}` }, h("span", { class: "d-wv" }, r == null ? "" : Math.round(r * 100)), h("div", { class: "d-wt" }, h("div", { class: "d-wf" + (r == null ? " none" : ""), style: `height:${r == null ? 4 : Math.max(4, r * 100)}%;background:${gcol(zg)}` })), h("span", { class: "d-wl" }, fmtDate(deb)))); }
   wk.append(wb, h("p", { class: "d-sub", style: "margin:6px 0 0" }, "En % de présents aux séances notées de la semaine."));
   // top et progressions
   const parJ = dFiches(zg).map(([fid, f]) => { const ns = sortedNotes(f); return { fid, nom: f.nom || "?", m: avgNotes(ns.filter(n => monthKey(n.date) === mk), zg), nm: ns.filter(n => monthKey(n.date) === mk).length, p: avgNotes(ns.filter(n => monthKey(n.date) === prevMk), zg) }; });
@@ -3413,7 +3468,7 @@ function saisieView() {
     if (ko) { save.disabled = false; msg.className = "err"; msg.textContent = `${ok} fiche${ok > 1 ? "s" : ""} enregistrée${ok > 1 ? "s" : ""}, ${ko} en échec. Réessaie pour celles-là.`; return; }
     const aMail = notifies.filter(fid => !isTemp(fid) && !(S.fiches[fid] || {}).exemple);
     const auteur = S.scope ? `${((S.coachs[S.me] || {}).nom || "Ton coach").split(" ")[0]}, coach adjoint` : "Coach Nico";
-    if (aMail.length) envoyerMails(s.type === "Match" && S.tab !== "U10" ? "match" : "note", aMail, { par: auteur });
+    if (aMail.length) envoyerMails(s.type === "Match" && !estParents(S.tab) ? "match" : "note", aMail, { par: auteur });
     const peu = S.quota && S.quota.n < aMail.length ? ` ⚠️ Il ne reste qu'environ ${S.quota.n} mails aujourd'hui : certains joueurs ne seront peut-être pas prévenus.` : "";
     S.flash = `Séance du ${fmtDate(s.date)} enregistrée : ${rated} joueur${rated > 1 ? "s" : ""} noté${rated > 1 ? "s" : ""}, présences à jour.${aMail.length && MAIL_URL ? " Les joueurs concernés sont prévenus par mail." : ""}${peu}`;
     S.view = "list"; S.saisie = null; render();
@@ -3431,7 +3486,7 @@ function ajoutView() {
   box.append(h("div", { class: "bar" }, h("h2", {}, "Ajouter un joueur"),
     h("button", { class: "btn ghost small", onclick: () => { S.view = "list"; render(); } }, "Annuler")));
   box.append(h("div", { class: "card" }, h("h3", {}, "Comment ça marche"),
-    h("p", { class: "note", style: "margin:0" }, "Crée la fiche tout de suite. Quand le joueur (ou un parent pour les U10) a créé son compte sur ce site, choisis-le ici ou plus tard depuis sa fiche : il ne verra que la sienne.")));
+    h("p", { class: "note", style: "margin:0" }, "Crée la fiche tout de suite. Quand le joueur (ou un parent en foot à 8) a créé son compte sur ce site, choisis-le ici ou plus tard depuis sa fiche : il ne verra que la sienne.")));
   const pendA = Object.entries(S.inscriptions).filter(([uid]) => !S.fiches[uid] && !S.coachs[uid]);
   const code = h("select", { id: "a-code" }, h("option", { value: "" }, "Pas encore de compte : je le relierai plus tard"), pendA.map(([uid, x]) => h("option", { value: uid }, `${x.nom || "Sans nom"}${x.email ? " · " + x.email : ""}`)));
   const nom = h("input", { id: "a-nom", maxlength: "60", placeholder: "Prénom et nom" });
@@ -3468,7 +3523,7 @@ function joueurView() {
   const box = h("div", { style: "margin-top:20px" });
   if (S.demo && S.demoAs !== "coach") {
     const fid = Object.keys(S.fiches).find(k => groupOf(S.fiches[k]) === S.demoAs);
-    if (fid) { const gd = groupOf(S.fiches[fid]); box.append(ressentiCard(fid, S.fiches[fid]), psubtabs(gd), S.psub === "equipe" ? equipeView(gd, false) : S.psub === "accueil" && gd !== "U10" ? accueilJoueur(fid, S.fiches[fid]) : ficheView(fid, S.fiches[fid], false)); }
+    if (fid) { const gd = groupOf(S.fiches[fid]); box.append(ressentiCard(fid, S.fiches[fid]), psubtabs(gd), S.psub === "equipe" ? equipeView(gd, false) : S.psub === "accueil" && !estParents(gd) ? accueilJoueur(fid, S.fiches[fid]) : ficheView(fid, S.fiches[fid], false)); }
     return box;
   }
   if (!S.me) { box.append(h("div", { class: "empty" }, "Connecte-toi pour voir ta fiche.")); return box; }
@@ -3479,7 +3534,7 @@ function joueurView() {
     const nomI = h("input", { id: "ins-nom", maxlength: "60", placeholder: "Prénom et nom" });
     const msg = h("span", { class: "note" });
     const card = h("div", { class: "card stack" }, h("h2", {}, "Ton compte est créé"),
-      h("p", { style: "margin:0" }, S.myInscription && S.myInscription.role === "adjoint" ? "Ta demande d'accès coach adjoint U19 est envoyée. Dès que le coach l'a validée, recharge la page : tu arriveras sur l'espace coach U19." : "Ton coach doit maintenant le relier à ta fiche. Dès que c'est fait, cette page affichera tes notes, tes badges et l'équipe. Tu ne verras que ta propre fiche."));
+      h("p", { style: "margin:0" }, S.myInscription && S.myInscription.role === "adjoint" ? "Ta demande d'accès coach adjoint est envoyée. Dès que le coach l'a validée, recharge la page : tu arriveras sur l'espace coach U19." : "Ton coach doit maintenant le relier à ta fiche. Dès que c'est fait, cette page affichera tes notes, tes badges et l'équipe. Tu ne verras que ta propre fiche."));
     if (!S.myInscription) {
       card.append(h("label", { class: "field" }, "Indique ton prénom et ton nom pour que le coach te reconnaisse", nomI),
         h("div", { class: "row" }, h("button", { class: "btn", onclick: async () => {
@@ -3493,7 +3548,7 @@ function joueurView() {
       h("div", { class: "row" }, h("button", { class: "btn small", onclick: async () => { try { await saveAvatar(S.me, S.avDraft || S.avatars[S.me]); am.textContent = "Avatar enregistré : il sera sur ta carte."; } catch (e) { am.textContent = "Échec : réessaie."; } } }, "Enregistrer"), am)));
     return box;
   }
-  const gM = groupOf(S.myFiche), accueil = S.psub === "accueil" && gM !== "U10";
+  const gM = groupOf(S.myFiche), accueil = S.psub === "accueil" && !estParents(gM);
   if (!accueil) box.append(semaineCard());
   if ("Notification" in window && Notification.permission === "default" && !S.notifAsk) box.append(h("div", { class: "card row", style: "align-items:center" }, h("span", { style: "flex:1;min-width:200px" }, "Être prévenu d'une nouvelle note ou d'un vote ouvert pendant que le site est ouvert ?"),
     h("button", { class: "btn small ghost", onclick: async () => { S.notifAsk = true; try { await Notification.requestPermission(); } catch (e) {} render(); } }, "Activer"), h("button", { class: "linkbtn", onclick: () => { S.notifAsk = true; render(); } }, "Non merci")));
@@ -3518,7 +3573,7 @@ function semaineCard() {
   // nouveautés (notes, votes)
   for (const n of nouveautes()) it(n.sub === "equipe" ? "🗳️" : "📝", n.t, null, () => { if (n.sub === "fiche") marquerVu(); S.psub = n.sub; render(); }, n.sub === "equipe" ? "Voter" : "Voir", n.sub === "equipe");
   // auto-évaluation
-  if (g !== "U10") {
+  if (!estParents(g)) {
     watchAutos(S.me);
     const { todo, bientot } = autoAFaire(f, S.autos[S.me] || []);
     for (const t of todo.slice(0, 2)) it("🪞", t.type === "Match" ? `Auto-évaluation du match du ${fmtDate(t.date)}` : "Auto-évaluation de la semaine", t.date >= MASQUE_DEBUT ? "À faire pour découvrir les notes du coach." : "Donne ton ressenti.", () => { S.psub = "fiche"; render(); setTimeout(() => { const el = document.getElementById("auto-card"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 80); }, "Faire", true);
@@ -3542,7 +3597,7 @@ function semaineCard() {
   }
   const card = h("div", { class: "card semaine" }, h("h3", {}, "Cette semaine"));
   // la règle ne s'affiche qu'aux joueurs concernés : ceux que le coach a notés et qui ont une auto-évaluation à faire
-  const aFaire = g === "U19" && (autoAFaire(f, S.autos[S.me] || []).todo.length > 0 || (mq && mq._masque));
+  const aFaire = !estParents(g) && (autoAFaire(f, S.autos[S.me] || []).todo.length > 0 || (mq && mq._masque));
   if (aFaire) card.append(h("div", { class: "regle-auto" }, h("b", {}, "📌 La règle"), h("span", {}, "Pas d'auto-évaluation = pas de note de match."), h("span", {}, "Tu t'évalues, puis tu vois la note du coach.")));
   if (items.length) card.append(...items); else card.append(h("p", { class: "note", style: "margin:0" }, "Rien à faire pour l'instant. Profite !"));
   return card;
@@ -3562,7 +3617,7 @@ function nouveautes() {
 }
 function notifier(titre, corps) { try { if ("Notification" in window && Notification.permission === "granted") new Notification(titre, { body: corps, icon: document.querySelector(".crest").src, tag: titre }); } catch (e) {} }
 function psubtabs(g) {
-  const acc = g !== "U10", cur = S.psub === "accueil" && !acc ? "fiche" : S.psub;
+  const acc = !estParents(g), cur = S.psub === "accueil" && !acc ? "fiche" : S.psub;
   return h("div", { class: "subtabs", role: "tablist" },
     acc ? h("button", { class: "subtab", role: "tab", "aria-selected": String(cur === "accueil"), onclick: () => { S.psub = "accueil"; render(); } }, "Accueil") : null,
     h("button", { class: "subtab", role: "tab", "aria-selected": String(cur === "fiche"), onclick: () => { S.psub = "fiche"; render(); } }, "Ma fiche"),
@@ -3760,7 +3815,7 @@ function accueilJoueur(fid, fPlein) {
 
 /* côté coach, sur la fiche du joueur : l'objectif automatique, la phrase à remplacer et la consigne de match */
 function objectifCoachCard(fid, f) {
-  const g = groupOf(f); if (g === "U10") return null;
+  const g = groupOf(f); if (estParents(g)) return null;
   const o = objectifSemaine(fid, masquerNotes(fid, f)), card = h("div", { class: "card stack" }, h("h3", { style: "margin:0" }, "Objectif de la semaine (automatique)"));
   if (o.vide) card.append(h("p", { class: "note", style: "margin:0" }, "Pas encore assez de notes d'entraînement pour le choisir."));
   else card.append(h("div", { class: "obj" }, o.titre.join(" ")), h("p", { style: "margin:0" }, o.phrase), h("p", { class: "note", style: "margin:0" }, `Critère le plus faible des 2 dernières semaines : ${o.lab} (${n1(o.v)}). Conditions : ${o.conds.map(([ok, t]) => (ok ? "✓ " : "○ ") + t).join(" · ")}`));
@@ -3808,7 +3863,7 @@ function accueilCoach() {
   // à traiter
   const items = [];
   const go = fid => () => { S.dash = false; S.tab = g; S.view = "fiche"; S.sel = fid; render(); };
-  if (g !== "U10") {
+  if (!estParents(g)) {
     const manq = fs.filter(([fid, f]) => !isTemp(fid) && !f.exemple && (watchAutos(fid), autoAFaire(f, S.autos[fid] || []).todo.length > 0)).map(([fid]) => fid);
     if (manq.length) {
       // dernière relance gardée dans equipe/{g} : visible sur tous les appareils, une seule relance par jour
@@ -3976,7 +4031,7 @@ function confView() {
   const sec = (t, ...k) => h("section", { class: "card stack" }, h("h3", { style: "margin:0" }, t), ...k);
   const ul = items => h("ul", {}, items.map(x => h("li", {}, x)));
   box.append(h("div", { class: "bar" }, h("h2", {}, "Confidentialité et mentions légales"), h("button", { class: "btn ghost small", onclick: () => { S.conf = false; if (location.hash === "#confidentialite") history.replaceState(null, "", location.pathname + location.search); S.me ? render() : loginView(); } }, "Retour")));
-  box.append(h("p", { style: "margin:0" }, "Ce site sert à suivre la progression des joueurs de l'US Endoume Marseille Catalans (U19 et U10). Il est géré par le coach Nicolas Celle, éducateur au club. Voici, simplement, ce qu'il enregistre, qui le voit et combien de temps."));
+  box.append(h("p", { style: "margin:0" }, "Ce site sert à suivre la progression des joueurs de l'US Endoume Marseille Catalans. Il est géré par le coach Nicolas Celle, éducateur au club. Voici, simplement, ce qu'il enregistre, qui le voit et combien de temps."));
   box.append(sec("Ce qui est enregistré", ul([
     "Le compte : l'adresse mail et le mot de passe (le mot de passe est chiffré par Google, personne ne peut le lire, pas même le coach).",
     "Le prénom et le nom du joueur, sa catégorie, et son poste pour les U19.",
@@ -3986,7 +4041,7 @@ function confView() {
     "Pour les U19 : les auto-évaluations, le ressenti de fin de séance (difficulté, plaisir, forme, une question liée à ce qui te motive), l'objectif personnel, et le vote pour l'homme du match. Le ressenti n'est vu que par le staff. Le staff voit pour qui chaque joueur a voté ; les autres joueurs ne le voient pas."
   ])));
   box.append(sec("Qui le voit", ul([
-    "Le joueur (ou le parent pour les U10) voit uniquement sa propre fiche. Il ne voit jamais les notes des autres.",
+    "Le joueur (ou le parent, pour les équipes de foot à 8) voit uniquement sa propre fiche. Il ne voit jamais les notes des autres.",
     "Les coéquipiers d'une même catégorie voient seulement l'avatar, le nom dans les compositions d'équipe et les résultats des votes.",
     "L'encadrement : le coach Nicolas Celle pour toutes les catégories, et le coach adjoint U19 uniquement pour les U19.",
     "Personne d'autre. Aucune publicité, aucune revente, aucun partage avec d'autres organismes."
@@ -4017,11 +4072,11 @@ function showConf() { S.conf = true; document.getElementById("role").textContent
    Quand le site plante chez quelqu'un, l'erreur est enregistrée dans erreurs/{id}, SANS nom, adresse ni identifiant :
    le message technique, l'écran, le rôle (coach, adjoint, joueur, parent), la version du site et le navigateur.
    Seul le coach les lit (accueil coach, « À traiter »). Effacées au bout de 30 jours. */
-const VERSION_SITE = "00780551";
+const VERSION_SITE = "bf81d90e";
 const JOURNAL = { n: 0, vus: new Set() };
 function roleActuel() {
   if (S.admin) return S.scope ? "adjoint" : "coach";
-  if (S.myFiche) return groupOf(S.myFiche) === "U10" ? "parent" : "joueur";
+  if (S.myFiche) return estParents(groupOf(S.myFiche)) ? "parent" : "joueur";
   return "visiteur";
 }
 function ecranActuel() { return S.conf ? "confidentialite" : S.admin ? (S.dash ? "accueil" : (S.view || "liste") + (S.sub ? "/" + S.sub : "")) : S.me ? "joueur/" + (S.psub || "") : "connexion"; }
@@ -4121,7 +4176,10 @@ function demoEquipes() {
 /* ---------- démarrage ---------- */
 document.getElementById("logout").onclick = async () => { await signOut(auth); location.reload(); };
 let started = false;
+/* liste des équipes du club, lue avant tout affichage (lisible sans compte, pour l'inscription) */
+const equipesPretes = (async () => { try { const ce = await getDoc(fsDoc(fs, "club/equipes")); if (ce.exists()) { S.equipesClub = ce.data().liste || {}; appliquerEquipes(S.equipesClub); } } catch (e) {} })();
 onAuthStateChanged(auth, async u => {
+  await equipesPretes;
   if (!u) { if (started) location.reload(); document.getElementById("logout").hidden = true; loginView(); return; }
   if (started) { if (u.uid !== S.me) location.reload(); return; }
   started = true;

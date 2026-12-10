@@ -21,7 +21,7 @@ function equipeView(g, asCoach) {
 
   // homme du match / joueur du mois
   const hommes = (eq.hommes || []).slice().sort((a, b) => a.date < b.date ? 1 : -1);
-  const hm = h("div", { class: "card" }, h("h3", {}, g === "U10" ? "Joueur du match" : "Homme du match"));
+  const hm = h("div", { class: "card" }, h("h3", {}, estParents(g) ? "Joueur du match" : "Homme du match"));
   if (hommes.length) hm.append(h("div", { class: "hero-eq" }, hommes[0].nom), h("p", { class: "note" }, `${M[0].toUpperCase() + M.slice(1)} du ${fmtLong(hommes[0].date)}`),
     hommes.length > 1 ? h("p", { class: "note" }, "Avant : " + hommes.slice(1, 5).map(x => `${x.nom} (${fmtDate(x.date)})`).join(", ")) : "");
   else hm.append(h("p", { class: "note" }, `Personne encore désigné.`));
@@ -81,7 +81,7 @@ function equipeView(g, asCoach) {
   }
   const vOuv = Object.values(S.votes || {}).filter(v => v && v.groupe === g && v.ouvert);
   const aVoter = !asCoach && votesOuverts().length > 0;
-  if (g !== "U10" && vOuv.length) tiles.append(tuile("Vote", aVoter ? "À toi de voter" : "Vote ouvert", vOuv.map(v => v.titre || voteLabel(v.type, g)).join(", "), "votes", true));
+  if (!estParents(g) && vOuv.length) tiles.append(tuile("Vote", aVoter ? "À toi de voter" : "Vote ouvert", vOuv.map(v => v.titre || voteLabel(v.type, g)).join(", "), "votes", true));
   if (eq.objectif) tiles.append(tuile("Objectif du match", eq.objectif, contre ? "contre " + contre : null, "obj", false, "obj"));
   else if (asCoach) tiles.append(tuile("Objectif du match", "À fixer", contre ? "contre " + contre : null, "obj"));
 
@@ -104,10 +104,10 @@ function equipeView(g, asCoach) {
     for (const { e, lab } of hdms) {
       watchAvatar(e.fid);
       const c = (asCoach && live(e)) || e.carte || { nom: e.nom };
-      const d = { vitrine: true, nom: c.nom || e.nom, pos: c.pos || "", grp: c.grp || "", poste: c.poste || "", titre: g === "U10" ? "Joueur du match" : "Homme du match", lab, date: fmtDate(e.date) };
+      const d = { vitrine: true, nom: c.nom || e.nom, pos: c.pos || "", grp: c.grp || "", poste: c.poste || "", titre: estParents(g) ? "Joueur du match" : "Homme du match", lab, date: fmtDate(e.date) };
       zone.append(h("div", { class: "hdm-c" }, fcardDraw(d, e.fid, "mini"), e.titre ? h("div", { class: "hdm-l" }, h("span", {}, e.titre)) : null));
     }
-    box.append(h("div", { class: "card hdm-box" }, h("h3", {}, g === "U10" ? "Joueur du match" : "Hommes du match"), zone));
+    box.append(h("div", { class: "card hdm-box" }, h("h3", {}, estParents(g) ? "Joueur du match" : "Hommes du match"), zone));
   }
   if (champ) {
     const cl = champ.querySelector('[data-k="cl"]'), cal = champ.querySelector('[data-k="cal"]');
@@ -116,10 +116,10 @@ function equipeView(g, asCoach) {
     if (!cl && !cal) box.append(champ);
   }
   if (g === "U19") { const compos = (eq.compos || []); if (asCoach || compos.length) box.append(fold("compos", "Compositions de match", compos.length ? `${compos.length} publiée${compos.length > 1 ? "s" : ""}` : "aucune", composCard(g, asCoach), asCoach && !!S.compoDraft[g])); }
-  if (g !== "U10" && (asCoach || Object.values(S.votes || {}).some(v => v && v.groupe === g))) box.append(fold("votes", "Votes des joueurs", vOuv.length ? "vote en cours" : "aucun vote en cours", votesCard(g, asCoach), aVoter));
+  if (!estParents(g) && (asCoach || Object.values(S.votes || {}).some(v => v && v.groupe === g))) box.append(fold("votes", "Votes des joueurs", vOuv.length ? "vote en cours" : "aucun vote en cours", votesCard(g, asCoach), aVoter));
   { const an = Array.isArray(eq.analyses) ? eq.analyses.length : 0; if (asCoach || an) box.append(fold("ana", "Analyses de match", an ? `${an} publiée${an > 1 ? "s" : ""}` : "aucune", analysesCard(g, asCoach), !!(S.anaEdit && S.anaEdit.g === g) || (!asCoach && an > 0))); }
   if (asCoach || eq.objectif) box.append(fold("obj", "Objectif collectif du match", eq.objectif ? null : "pas encore fixé", obj));
-  if (asCoach || hommes.length > 1) box.append(fold("hm", g === "U10" ? "Joueur du match" : "Homme du match", hommes.length ? "historique" + (asCoach ? " et désignation" : "") : null, hm));
+  if (asCoach || hommes.length > 1) box.append(fold("hm", estParents(g) ? "Joueur du match" : "Homme du match", hommes.length ? "historique" + (asCoach ? " et désignation" : "") : null, hm));
   if (asCoach) box.append(fold("jm", "Joueur du mois", asCoach ? "désignation" : null, jm));
 
   return box;

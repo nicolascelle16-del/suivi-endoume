@@ -1,6 +1,6 @@
 /* ---------- badges et records ---------- */
 function badges(fid, f, eq) {
-  const g = groupOf(f), gk = isGK(f), u10 = g === "U10", ns = sortedNotes(f), avgs = ns.map(n => noteAvg(n, g)).filter(x => x != null);
+  const g = groupOf(f), gk = isGK(f), u10 = estParents(g), ns = sortedNotes(f), avgs = ns.map(n => noteAvg(n, g)).filter(x => x != null);
   const pres = (Array.isArray(f.presences) ? f.presences : []).filter(compteAssid).sort((a, b) => a.date < b.date ? -1 : 1);
   const autos = (S.autos[fid] || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
   const matchs = ns.filter(n => n.type === "Match"), st = matchs.filter(n => n.stats);

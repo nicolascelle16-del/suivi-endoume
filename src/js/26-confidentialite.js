@@ -5,7 +5,7 @@ function confView() {
   const sec = (t, ...k) => h("section", { class: "card stack" }, h("h3", { style: "margin:0" }, t), ...k);
   const ul = items => h("ul", {}, items.map(x => h("li", {}, x)));
   box.append(h("div", { class: "bar" }, h("h2", {}, "Confidentialité et mentions légales"), h("button", { class: "btn ghost small", onclick: () => { S.conf = false; if (location.hash === "#confidentialite") history.replaceState(null, "", location.pathname + location.search); S.me ? render() : loginView(); } }, "Retour")));
-  box.append(h("p", { style: "margin:0" }, "Ce site sert à suivre la progression des joueurs de l'US Endoume Marseille Catalans (U19 et U10). Il est géré par le coach Nicolas Celle, éducateur au club. Voici, simplement, ce qu'il enregistre, qui le voit et combien de temps."));
+  box.append(h("p", { style: "margin:0" }, "Ce site sert à suivre la progression des joueurs de l'US Endoume Marseille Catalans. Il est géré par le coach Nicolas Celle, éducateur au club. Voici, simplement, ce qu'il enregistre, qui le voit et combien de temps."));
   box.append(sec("Ce qui est enregistré", ul([
     "Le compte : l'adresse mail et le mot de passe (le mot de passe est chiffré par Google, personne ne peut le lire, pas même le coach).",
     "Le prénom et le nom du joueur, sa catégorie, et son poste pour les U19.",
@@ -15,7 +15,7 @@ function confView() {
     "Pour les U19 : les auto-évaluations, le ressenti de fin de séance (difficulté, plaisir, forme, une question liée à ce qui te motive), l'objectif personnel, et le vote pour l'homme du match. Le ressenti n'est vu que par le staff. Le staff voit pour qui chaque joueur a voté ; les autres joueurs ne le voient pas."
   ])));
   box.append(sec("Qui le voit", ul([
-    "Le joueur (ou le parent pour les U10) voit uniquement sa propre fiche. Il ne voit jamais les notes des autres.",
+    "Le joueur (ou le parent, pour les équipes de foot à 8) voit uniquement sa propre fiche. Il ne voit jamais les notes des autres.",
     "Les coéquipiers d'une même catégorie voient seulement l'avatar, le nom dans les compositions d'équipe et les résultats des votes.",
     "L'encadrement : le coach Nicolas Celle pour toutes les catégories, et le coach adjoint U19 uniquement pour les U19.",
     "Personne d'autre. Aucune publicité, aucune revente, aucun partage avec d'autres organismes."

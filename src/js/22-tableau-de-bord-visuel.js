@@ -107,7 +107,7 @@ function dashView() {
   else {
     const sel = parCat[S.dashCat] ? S.dashCat : null;
     at.append(h("div", { class: "dk-cats" }, cats.map(([k, l]) => h("button", { class: "dk-cat" + (k === sel ? " on" : ""), "aria-pressed": String(k === sel), onclick: () => { S.dashCat = k === sel ? null : k; render(); } }, h("b", {}, String(parCat[k].length)), h("span", {}, l)))));
-    if (sel) at.append(h("div", { class: "dk-list" }, parCat[sel].map(a => h("div", { class: "d-row" }, a.g ? h("span", { class: "d-g", style: `--gc:${GCOL[a.g]}` }, GROUPS[a.g].label) : h("span", { class: "d-g" }, "Club"),
+    if (sel) at.append(h("div", { class: "dk-list" }, parCat[sel].map(a => h("div", { class: "d-row" }, a.g ? h("span", { class: "d-g", style: `--gc:${gcol(a.g)}` }, GROUPS[a.g].label) : h("span", { class: "d-g" }, "Club"),
       h("div", { class: "d-main" }, h("b", {}, a.t), a.d ? h("span", { class: "d-sub" }, a.d) : null), h("button", { class: "btn small ghost", onclick: a.go }, a.lab || "Voir")))));
     else at.append(h("p", { class: "d-sub", style: "margin:8px 0 0" }, "Touche une pastille pour voir le détail."));
   }
@@ -116,10 +116,10 @@ function dashView() {
   // les groupes
   for (const g of visG()) {
     const n = dFiches(g).length, m = groupMonth(g, mk), p = presRange(g, debMois), a = al.filter(x => x.g === g).length;
-    grps.append(h("button", { class: "dk dk-grp", style: `--gc:${GCOL[g]}`, onclick: goG(g) },
+    grps.append(h("button", { class: "dk dk-grp", style: `--gc:${gcol(g)}`, onclick: goG(g) },
       h("div", { class: "dk-gh" }, h("span", { class: "dk-gn" }, GROUPS[g].label), a ? h("span", { class: "dk-badge" }, String(a)) : null),
-      h("div", { class: "dk-row" }, ringSVG(p, GCOL[g], p == null ? "–" : Math.round(p * 100) + "%", "présence"),
-        h("div", { class: "dk-main" }, h("div", { class: "dk-kpi sm" }, m == null ? "–" : n1(m), h("small", {}, "/5")), h("div", { class: "d-sub" }, `moyenne · ${n} joueur${n > 1 ? "s" : ""}`), sparkSVG(six.map(x => groupMonth(g, x)), GCOL[g])))));
+      h("div", { class: "dk-row" }, ringSVG(p, gcol(g), p == null ? "–" : Math.round(p * 100) + "%", "présence"),
+        h("div", { class: "dk-main" }, h("div", { class: "dk-kpi sm" }, m == null ? "–" : n1(m), h("small", {}, "/5")), h("div", { class: "d-sub" }, `moyenne · ${n} joueur${n > 1 ? "s" : ""}`), sparkSVG(six.map(x => groupMonth(g, x)), gcol(g))))));
   }
 
   // récap
@@ -133,7 +133,7 @@ function dashView() {
 
   // saison
   const allMk = [...new Set(dFiches().flatMap(([, f]) => sortedNotes(f).map(n => monthKey(n.date))))].sort();
-  if (allMk.length) box.append(h("div", { class: "dk" }, h("div", { class: "dk-l" }, S.scope ? "La saison" : "La saison des groupes"), dashLineChart(visG().map(g => ({ n: GROUPS[g].label, c: GCOL[g], v: allMk.map(k => groupMonth(g, k)) })), allMk)));
+  if (allMk.length) box.append(h("div", { class: "dk" }, h("div", { class: "dk-l" }, S.scope ? "La saison" : "La saison des groupes"), dashLineChart(visG().map(g => ({ n: GROUPS[g].label, c: gcol(g), v: allMk.map(k => groupMonth(g, k)) })), allMk)));
 
   // zoom
   box.append(dashZoom(mk, prevMk));
@@ -165,7 +165,7 @@ function dashZoom(mk, prevMk) {
   const lundi = d => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
   const sems = []; for (let i = 7; i >= 0; i--) { const deb = lundi(ilYa(i * 7)), fin = new Date(deb + "T12:00:00"); fin.setDate(fin.getDate() + 6); sems.push([deb, fin.toISOString().slice(0, 10)]); }
   const wb = h("div", { class: "d-weeks" });
-  for (const [deb, fin] of sems) { const r = presRange(zg, deb, fin); wb.append(h("div", { class: "d-wk", title: `Semaine du ${fmtDate(deb)} : ${r == null ? "pas d'appel" : Math.round(r * 100) + " %"}` }, h("span", { class: "d-wv" }, r == null ? "" : Math.round(r * 100)), h("div", { class: "d-wt" }, h("div", { class: "d-wf" + (r == null ? " none" : ""), style: `height:${r == null ? 4 : Math.max(4, r * 100)}%;background:${GCOL[zg]}` })), h("span", { class: "d-wl" }, fmtDate(deb)))); }
+  for (const [deb, fin] of sems) { const r = presRange(zg, deb, fin); wb.append(h("div", { class: "d-wk", title: `Semaine du ${fmtDate(deb)} : ${r == null ? "pas d'appel" : Math.round(r * 100) + " %"}` }, h("span", { class: "d-wv" }, r == null ? "" : Math.round(r * 100)), h("div", { class: "d-wt" }, h("div", { class: "d-wf" + (r == null ? " none" : ""), style: `height:${r == null ? 4 : Math.max(4, r * 100)}%;background:${gcol(zg)}` })), h("span", { class: "d-wl" }, fmtDate(deb)))); }
   wk.append(wb, h("p", { class: "d-sub", style: "margin:6px 0 0" }, "En % de présents aux séances notées de la semaine."));
   // top et progressions
   const parJ = dFiches(zg).map(([fid, f]) => { const ns = sortedNotes(f); return { fid, nom: f.nom || "?", m: avgNotes(ns.filter(n => monthKey(n.date) === mk), zg), nm: ns.filter(n => monthKey(n.date) === mk).length, p: avgNotes(ns.filter(n => monthKey(n.date) === prevMk), zg) }; });
@@ -363,7 +363,7 @@ function saisieView() {
     if (ko) { save.disabled = false; msg.className = "err"; msg.textContent = `${ok} fiche${ok > 1 ? "s" : ""} enregistrée${ok > 1 ? "s" : ""}, ${ko} en échec. Réessaie pour celles-là.`; return; }
     const aMail = notifies.filter(fid => !isTemp(fid) && !(S.fiches[fid] || {}).exemple);
     const auteur = S.scope ? `${((S.coachs[S.me] || {}).nom || "Ton coach").split(" ")[0]}, coach adjoint` : "Coach Nico";
-    if (aMail.length) envoyerMails(s.type === "Match" && S.tab !== "U10" ? "match" : "note", aMail, { par: auteur });
+    if (aMail.length) envoyerMails(s.type === "Match" && !estParents(S.tab) ? "match" : "note", aMail, { par: auteur });
     const peu = S.quota && S.quota.n < aMail.length ? ` ⚠️ Il ne reste qu'environ ${S.quota.n} mails aujourd'hui : certains joueurs ne seront peut-être pas prévenus.` : "";
     S.flash = `Séance du ${fmtDate(s.date)} enregistrée : ${rated} joueur${rated > 1 ? "s" : ""} noté${rated > 1 ? "s" : ""}, présences à jour.${aMail.length && MAIL_URL ? " Les joueurs concernés sont prévenus par mail." : ""}${peu}`;
     S.view = "list"; S.saisie = null; render();
@@ -381,7 +381,7 @@ function ajoutView() {
   box.append(h("div", { class: "bar" }, h("h2", {}, "Ajouter un joueur"),
     h("button", { class: "btn ghost small", onclick: () => { S.view = "list"; render(); } }, "Annuler")));
   box.append(h("div", { class: "card" }, h("h3", {}, "Comment ça marche"),
-    h("p", { class: "note", style: "margin:0" }, "Crée la fiche tout de suite. Quand le joueur (ou un parent pour les U10) a créé son compte sur ce site, choisis-le ici ou plus tard depuis sa fiche : il ne verra que la sienne.")));
+    h("p", { class: "note", style: "margin:0" }, "Crée la fiche tout de suite. Quand le joueur (ou un parent en foot à 8) a créé son compte sur ce site, choisis-le ici ou plus tard depuis sa fiche : il ne verra que la sienne.")));
   const pendA = Object.entries(S.inscriptions).filter(([uid]) => !S.fiches[uid] && !S.coachs[uid]);
   const code = h("select", { id: "a-code" }, h("option", { value: "" }, "Pas encore de compte : je le relierai plus tard"), pendA.map(([uid, x]) => h("option", { value: uid }, `${x.nom || "Sans nom"}${x.email ? " · " + x.email : ""}`)));
   const nom = h("input", { id: "a-nom", maxlength: "60", placeholder: "Prénom et nom" });

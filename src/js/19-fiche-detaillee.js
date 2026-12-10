@@ -95,7 +95,7 @@ function ficheView(fid, f, asCoach) {
   wrap.append(h("div", { class: "two" }, moy, evo));
   wrap.append(saisonCard(fid, f, parent));
 
-  if (!(g === "U10" && !asCoach)) wrap.append(autoCard(fid, f, asCoach));
+  if (!(estParents(g) && !asCoach)) wrap.append(autoCard(fid, f, asCoach));
   if (asCoach && g === "U19") wrap.append(ressentiCoachCard(fid, f)); // U10 : auto-évaluation faite en fin de mois avec le coach
   // historique
   const hist = h("div", { class: "hist" });

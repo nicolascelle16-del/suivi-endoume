@@ -6,7 +6,7 @@ const VERSION_SITE = "__VERSION__";
 const JOURNAL = { n: 0, vus: new Set() };
 function roleActuel() {
   if (S.admin) return S.scope ? "adjoint" : "coach";
-  if (S.myFiche) return groupOf(S.myFiche) === "U10" ? "parent" : "joueur";
+  if (S.myFiche) return estParents(groupOf(S.myFiche)) ? "parent" : "joueur";
   return "visiteur";
 }
 function ecranActuel() { return S.conf ? "confidentialite" : S.admin ? (S.dash ? "accueil" : (S.view || "liste") + (S.sub ? "/" + S.sub : "")) : S.me ? "joueur/" + (S.psub || "") : "connexion"; }

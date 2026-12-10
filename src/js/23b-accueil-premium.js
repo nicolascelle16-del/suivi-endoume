@@ -187,7 +187,7 @@ function accueilJoueur(fid, fPlein) {
 
 /* côté coach, sur la fiche du joueur : l'objectif automatique, la phrase à remplacer et la consigne de match */
 function objectifCoachCard(fid, f) {
-  const g = groupOf(f); if (g === "U10") return null;
+  const g = groupOf(f); if (estParents(g)) return null;
   const o = objectifSemaine(fid, masquerNotes(fid, f)), card = h("div", { class: "card stack" }, h("h3", { style: "margin:0" }, "Objectif de la semaine (automatique)"));
   if (o.vide) card.append(h("p", { class: "note", style: "margin:0" }, "Pas encore assez de notes d'entraînement pour le choisir."));
   else card.append(h("div", { class: "obj" }, o.titre.join(" ")), h("p", { style: "margin:0" }, o.phrase), h("p", { class: "note", style: "margin:0" }, `Critère le plus faible des 2 dernières semaines : ${o.lab} (${n1(o.v)}). Conditions : ${o.conds.map(([ok, t]) => (ok ? "✓ " : "○ ") + t).join(" · ")}`));
@@ -235,7 +235,7 @@ function accueilCoach() {
   // à traiter
   const items = [];
   const go = fid => () => { S.dash = false; S.tab = g; S.view = "fiche"; S.sel = fid; render(); };
-  if (g !== "U10") {
+  if (!estParents(g)) {
     const manq = fs.filter(([fid, f]) => !isTemp(fid) && !f.exemple && (watchAutos(fid), autoAFaire(f, S.autos[fid] || []).todo.length > 0)).map(([fid]) => fid);
     if (manq.length) {
       // dernière relance gardée dans equipe/{g} : visible sur tous les appareils, une seule relance par jour

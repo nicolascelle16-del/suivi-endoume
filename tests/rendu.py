@@ -7,7 +7,7 @@ Utilise Playwright + Chrome. Lancé par : python3 outils/build.py --tests
 import asyncio, os, re, shutil, sys, tempfile
 
 RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ECRANS = ["login", "dash", "dash10", "list", "fiche", "saisie", "saisieenr", "saisiem", "saisie10", "smatch", "pres",
+ECRANS = ["login", "login12", "list12", "saisie12", "acces12", "dash", "dash10", "list", "fiche", "saisie", "saisieenr", "saisiem", "saisie10", "smatch", "pres",
           "eq", "jacc", "jferme", "jeq", "jradar", "jauto", "p10", "acces", "adj", "adjdash", "adjfiche", "conf"]
 
 # contraste du texte (WCAG AA : 4,5:1, ou 3:1 pour le gros texte) ; la carte joueur, les icônes et les dessins sont exclus

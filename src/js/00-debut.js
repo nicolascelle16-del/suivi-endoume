@@ -56,6 +56,22 @@ const DESC = {}, LABEL = {}, NEWK = {}, OLDK = {};
 for (const [g, G] of Object.entries(GROUPS)) { OLDK[g] = new Set(G.crit.map(c => c[0])); for (const [k, l] of G.crit) LABEL[k] = LABEL[k] || l; }
 for (const [g, R] of Object.entries(GRILLES)) { NEWK[g] = new Set(); for (const c of [...R.E, ...R.M]) { NEWK[g].add(c[0]); LABEL[c[0]] = c[1]; DESC[c[0]] = c[2]; } }
 const critsOf = (g, type) => GRILLES[g] ? (type === "Match" ? GRILLES[g].M : GRILLES[g].E) : GROUPS[g].crit;
+/* équipes du club : U19 (modèle foot à 11) et U10 (modèle foot à 8) sont écrites ici ;
+   les autres sont lues dans club/equipes et copient la grille de leur modèle */
+GROUPS.U19.format = 11; GROUPS.U10.format = 8;
+const estParents = g => !!(GROUPS[g] && GROUPS[g].parent);
+const PALETTE_EQ = ["#3f7fd6", "#3fae6a", "#c06ad6", "#e08a2d", "#2db3b3", "#d65a8f", "#8a9b3f", "#7a6ad6", "#b37a4a"];
+function appliquerEquipes(liste) {
+  let i = 0;
+  for (const [id, e] of Object.entries(liste || {})) {
+    if (!e || typeof e !== "object" || !/^[A-Z0-9]{2,8}$/.test(id) || GROUPES_FERMES.has(id)) continue;
+    if (id === "U19" || id === "U10") continue;
+    if (e.actif === false) { delete GROUPS[id]; continue; }
+    const base = e.format === 11 ? "U19" : "U10";
+    GROUPS[id] = { label: String(e.label || id).slice(0, 20), parent: base === "U10", format: base === "U19" ? 11 : 8, crit: GROUPS[base].crit, couleur: /^#[0-9a-f]{6}$/i.test(e.couleur || "") ? e.couleur : PALETTE_EQ[i % PALETTE_EQ.length] };
+    GRILLES[id] = GRILLES[base]; OLDK[id] = OLDK[base]; NEWK[id] = NEWK[base]; i++;
+  }
+}
 const isOldNote = (n, g) => !!GRILLES[g] && !!n && !!n.crit && Object.keys(n.crit).some(k => OLDK[g].has(k) && !NEWK[g].has(k));
 const critsForNote = (n, g) => {
   const ks = n && n.crit ? Object.keys(n.crit) : [];

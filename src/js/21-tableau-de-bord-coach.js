@@ -1,5 +1,6 @@
 /* ---------- tableau de bord coach ---------- */
 const GCOL = { U19: "#e0182d", U10: "#cdbd8f" };
+const gcol = g => GCOL[g] || (GROUPS[g] && GROUPS[g].couleur) || "#8a8f9c";
 const visG = () => Object.keys(GROUPS).filter(g => !S.scope || S.scope.includes(g));
 const dFiches = g => Object.entries(S.fiches).filter(([, f]) => (!g || groupOf(f) === g) && (S.demo || !f.exemple));
 const moisDe = (k, delta) => { const [y, m] = k.split("-").map(Number); const d = new Date(y, m - 1 + delta, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
